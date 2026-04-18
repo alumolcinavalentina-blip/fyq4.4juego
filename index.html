@@ -1,0 +1,1592 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FyQ · Fuerzas, Gravedad y Ley de Hooke</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#050d1a;--panel:#0a1628;--card:#0d1f3c;--border:#1a3a6c;
+  --accent:#3b82f6;--accent-light:#60a5fa;--accent-dim:#1d4ed8;
+  --teal:#0ea5e9;--text:#e2eaf6;--muted:#7a9cc4;
+  --correct:#10b981;--wrong:#ef4444;--gold:#f59e0b;
+  --purple:#a78bfa;
+}
+html{scroll-behavior:smooth}
+body{min-height:100vh;background:var(--bg);color:var(--text);font-family:'EB Garamond',Georgia,serif;overflow-x:hidden}
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:var(--panel)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+/* Grid BG */
+.grid-bg{position:fixed;inset:0;pointer-events:none;z-index:0;background-image:linear-gradient(rgba(26,58,108,.15) 1px,transparent 1px),linear-gradient(90deg,rgba(26,58,108,.15) 1px,transparent 1px);background-size:40px 40px}
+
+/* Particles */
+.particle{position:fixed;border-radius:50%;pointer-events:none;animation:floatUp linear infinite}
+@keyframes floatUp{0%{transform:translateY(0) rotate(0deg);opacity:var(--op)}50%{opacity:var(--op)}100%{transform:translateY(-110vh) rotate(360deg);opacity:0}}
+
+/* Layout */
+#app{position:relative;z-index:1;max-width:720px;margin:0 auto;padding:36px 20px 80px}
+
+/* Animations */
+@keyframes slideIn{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes scaleIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:scale(1)}}
+@keyframes shimmer{0%{background-position:-300% center}100%{background-position:300% center}}
+@keyframes glowLine{0%,100%{opacity:.35}50%{opacity:1}}
+@keyframes correctFlash{0%{background:var(--card)}30%{background:rgba(16,185,129,.22)}100%{background:rgba(16,185,129,.12)}}
+@keyframes wrongFlash{0%{background:var(--card)}30%{background:rgba(239,68,68,.22)}100%{background:rgba(239,68,68,.10)}}
+@keyframes orbitPulse{0%,100%{box-shadow:0 0 0 0 rgba(59,130,246,.35)}50%{box-shadow:0 0 0 10px rgba(59,130,246,.0)}}
+@keyframes bump{0%{transform:scale(1)}50%{transform:scale(1.18);filter:brightness(1.3)}100%{transform:scale(1)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+.anim-slide{animation:slideIn .45s cubic-bezier(.16,1,.3,1) both}
+.anim-fade{animation:fadeIn .4s ease both}
+.anim-scale{animation:scaleIn .4s cubic-bezier(.16,1,.3,1) both}
+
+/* Typography */
+.cinzel{font-family:'Cinzel',serif}
+.garamond{font-family:'EB Garamond',serif}
+.shimmer-text{background:linear-gradient(90deg,var(--accent-light),#fff,var(--teal),var(--accent-light));background-size:300% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:shimmer 4s linear infinite}
+
+/* Divider */
+.divider{height:1px;background:linear-gradient(90deg,transparent,var(--border),transparent);margin:24px 0;animation:glowLine 3s ease infinite}
+
+/* Pill */
+.pill{display:inline-block;padding:5px 18px;background:rgba(59,130,246,.08);border:1px solid var(--border);border-radius:99px;font-family:'Cinzel',serif;font-size:11px;letter-spacing:.15em;color:var(--accent-light)}
+
+/* Formula strip */
+.formula-strip{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px 20px;display:flex;justify-content:space-around;flex-wrap:wrap;gap:14px;margin-top:24px}
+.formula-item{text-align:center}
+.formula-item .f{font-family:'Cinzel',serif;font-size:13px;color:var(--accent-light);letter-spacing:.04em}
+.formula-item .l{font-size:11px;color:var(--muted);margin-top:3px}
+
+/* NAME SCREEN */
+#nameScreen{position:fixed;inset:0;background:var(--bg);z-index:9999;display:flex;align-items:center;justify-content:center;padding:2rem}
+.name-box{background:var(--panel);border:1px solid var(--border);border-radius:24px;padding:3rem 2rem;max-width:440px;width:100%;text-align:center;box-shadow:0 0 80px rgba(59,130,246,.15)}
+.name-box h2{font-family:'Cinzel',serif;font-size:1.7rem;font-weight:700;color:var(--accent-light);margin-bottom:.5rem;letter-spacing:.05em}
+.name-box p{color:var(--muted);font-size:.95rem;margin-bottom:1.5rem;line-height:1.5}
+.name-input{width:100%;padding:1rem 1.3rem;background:var(--card);border:1.5px solid var(--border);border-radius:12px;color:var(--text);font-family:'Cinzel',serif;font-size:1.05rem;font-weight:600;outline:none;transition:border .2s;text-align:center;margin-bottom:1rem}
+.name-input:focus{border-color:var(--accent)}
+.name-input::placeholder{color:var(--muted);font-weight:400}
+.name-btn{width:100%;padding:.85rem;background:linear-gradient(135deg,var(--accent-dim),var(--accent));color:white;border:none;border-radius:12px;font-family:'Cinzel',serif;font-weight:600;font-size:.95rem;cursor:pointer;letter-spacing:.08em;transition:.2s;box-shadow:0 4px 20px rgba(59,130,246,.3)}
+.name-btn:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(59,130,246,.4)}
+
+/* TABS */
+.tabs{display:flex;gap:4px;background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:14px;padding:4px;margin-bottom:1.5rem;overflow-x:auto}
+.tab{flex:1;min-width:60px;padding:8px 4px;border:none;border-radius:10px;background:transparent;color:var(--muted);font-family:'Cinzel',serif;font-weight:500;font-size:.72rem;cursor:pointer;transition:.25s;display:flex;align-items:center;justify-content:center;gap:3px;white-space:nowrap;letter-spacing:.05em}
+.tab.active{background:linear-gradient(135deg,var(--accent-dim),var(--accent));color:#fff;box-shadow:0 4px 18px rgba(59,130,246,.35)}
+.tab:hover:not(.active){background:rgba(255,255,255,.06);color:var(--text)}
+.sec{display:none;animation:fadeUp .35s ease}
+.sec.active{display:block}
+
+/* SCOREBAR */
+.scorebar{display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap;margin-bottom:1.2rem}
+.chip{background:var(--panel);border:1px solid var(--border);border-radius:999px;padding:.35rem 1rem;font-family:'Cinzel',serif;font-size:.82rem;font-weight:600;display:flex;align-items:center;gap:.4rem;transition:.3s;cursor:default;letter-spacing:.03em}
+.chip span{color:var(--accent-light)}
+.chip.bump{animation:bump .4s ease}
+
+/* MODE GRID */
+.mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:28px 0}
+@media(max-width:480px){.mode-grid{grid-template-columns:1fr}}
+.mode-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:30px 24px;cursor:pointer;transition:transform .25s,border-color .25s,box-shadow .25s;position:relative;overflow:hidden;text-align:left}
+.mode-card:hover{transform:translateY(-5px);border-color:var(--accent-light);box-shadow:0 20px 40px rgba(0,0,0,.4),0 0 0 1px rgba(59,130,246,.25)}
+.corner{position:absolute;width:40px;height:40px;border-style:solid;border-color:var(--border);opacity:.7}
+.corner.tl{top:8px;left:8px;border-width:2px 0 0 2px;border-radius:5px 0 0 0}
+.corner.br{bottom:8px;right:8px;border-width:0 2px 2px 0;border-radius:0 0 5px 0}
+.mode-icon{width:46px;height:46px;border:1px solid var(--border);border-radius:10px;display:flex;align-items:center;justify-content:center;margin-bottom:14px;background:rgba(59,130,246,.06)}
+.mode-card h2{font-family:'Cinzel',serif;font-size:17px;font-weight:600;margin-bottom:8px;color:var(--accent-light)}
+.mode-card.teal h2{color:var(--teal)}
+.mode-card p{font-size:14px;color:var(--muted);line-height:1.55}
+.tag{display:inline-block;margin-top:14px;padding:4px 10px;background:rgba(59,130,246,.1);border:1px solid rgba(59,130,246,.3);border-radius:6px;font-family:'Cinzel',serif;font-size:11px;color:var(--accent-light);letter-spacing:.05em}
+.mode-card.teal .tag{background:rgba(14,165,233,.1);border-color:rgba(14,165,233,.3);color:var(--teal)}
+.mode-card.purple h2{color:var(--purple)}
+.mode-card.purple .tag{background:rgba(167,139,250,.1);border-color:rgba(167,139,250,.3);color:var(--purple)}
+.mode-card.gold h2{color:var(--gold)}
+.mode-card.gold .tag{background:rgba(245,158,11,.1);border-color:rgba(245,158,11,.3);color:var(--gold)}
+
+/* PROGRESS */
+.progress-track{height:4px;border-radius:99px;background:var(--panel);overflow:hidden;margin-bottom:6px}
+.progress-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent-dim),var(--teal));transition:width .5s cubic-bezier(.16,1,.3,1);box-shadow:0 0 8px rgba(59,130,246,.6)}
+.progress-labels{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:24px}
+.score-label{color:var(--correct)}
+
+/* QUESTION CARD */
+.question-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:28px;margin-bottom:20px;position:relative}
+.q-accent-tl{position:absolute;top:0;left:0;width:42px;height:42px;border-top:2px solid var(--accent);border-left:2px solid var(--accent);border-radius:16px 0 0 0;opacity:.6}
+.q-accent-br{position:absolute;bottom:0;right:0;width:42px;height:42px;border-bottom:2px solid var(--accent);border-right:2px solid var(--accent);border-radius:0 0 16px 0;opacity:.6}
+.q-accent-tl.teal{border-color:var(--teal)}
+.q-accent-br.teal{border-color:var(--teal)}
+.q-label{font-family:'Cinzel',serif;font-size:10px;letter-spacing:.15em;color:var(--accent-light);margin-bottom:8px}
+.q-label.teal{color:var(--teal)}
+.q-text{font-size:19px;line-height:1.55;font-weight:500}
+.calc-badge{margin-top:14px;padding:8px 14px;background:rgba(14,165,233,.07);border:1px solid rgba(14,165,233,.25);border-radius:8px;font-family:'Cinzel',serif;font-size:13px;color:var(--teal);letter-spacing:.04em;display:none}
+
+/* OPTIONS */
+.options{display:flex;flex-direction:column;gap:10px;margin-bottom:20px}
+.opt{width:100%;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 18px;color:var(--text);font-family:'EB Garamond',serif;font-size:15.5px;text-align:left;cursor:pointer;transition:border-color .2s,background .2s,transform .15s;display:flex;align-items:center;gap:12px;line-height:1.4}
+.opt:hover:not(:disabled){border-color:var(--accent-light);background:rgba(59,130,246,.08);transform:translateX(4px)}
+.opt:disabled{cursor:default}
+.opt-letter{width:28px;min-width:28px;height:28px;border:1px solid var(--border);border-radius:6px;display:flex;align-items:center;justify-content:center;font-family:'Cinzel',serif;font-size:12px;color:var(--muted);transition:all .2s;flex-shrink:0}
+.opt.correct{border-color:var(--correct)!important;background:rgba(16,185,129,.12)!important;animation:correctFlash .5s ease both}
+.opt.correct .opt-letter{border-color:var(--correct);color:var(--correct);background:rgba(16,185,129,.1)}
+.opt.wrong{border-color:var(--wrong)!important;background:rgba(239,68,68,.1)!important;animation:wrongFlash .5s ease both}
+.opt.wrong .opt-letter{border-color:var(--wrong);color:var(--wrong)}
+
+/* EXPLANATION */
+.explanation{border-radius:12px;padding:16px 18px;margin-bottom:16px;animation:fadeIn .4s ease both;display:none}
+.explanation.show{display:block}
+.explanation.ok{background:rgba(16,185,129,.07);border:1px solid rgba(16,185,129,.3)}
+.explanation.bad{background:rgba(239,68,68,.07);border:1px solid rgba(239,68,68,.25)}
+.exp-label{font-family:'Cinzel',serif;font-size:11px;letter-spacing:.1em;margin-bottom:8px}
+.exp-label.ok{color:var(--correct)}
+.exp-label.bad{color:var(--wrong)}
+.exp-text{font-size:15px;line-height:1.55}
+
+/* FILL */
+.fill-input{width:100%;padding:.85rem 1.1rem;background:var(--card);border:1.5px solid var(--border);border-radius:10px;color:var(--text);font-family:'EB Garamond',serif;font-size:1.05rem;outline:none;transition:border .2s}
+.fill-input:focus{border-color:var(--accent)}
+.fill-input.correct{border-color:var(--correct);background:rgba(16,185,129,.07)}
+.fill-input.wrong{border-color:var(--wrong);background:rgba(239,68,68,.07)}
+
+/* MATCH */
+.match-grid{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:.8rem}
+.match-col{display:flex;flex-direction:column;gap:.5rem}
+.match-item{background:var(--card);border:1.5px solid var(--border);border-radius:10px;padding:.7rem .9rem;cursor:pointer;font-size:.87rem;line-height:1.35;transition:all .2s;user-select:none;color:var(--text);font-family:'EB Garamond',serif}
+.match-item:hover:not(.matched):not(.disabled){border-color:var(--accent-light)}
+.match-item.selected{border-color:var(--gold);background:rgba(245,158,11,.1)}
+.match-item.matched{border-color:var(--correct);background:rgba(16,185,129,.1);color:var(--correct);cursor:default}
+.match-item.error{border-color:var(--wrong);background:rgba(239,68,68,.1);animation:shake .3s}
+
+/* TRUE/FALSE */
+.tf-row{display:grid;grid-template-columns:1fr 1fr;gap:.65rem;margin-top:.5rem}
+.tf-btn{background:var(--card);border:1.5px solid var(--border);border-radius:12px;padding:1rem;font-family:'Cinzel',serif;font-weight:600;font-size:.95rem;cursor:pointer;color:var(--text);transition:.2s;letter-spacing:.05em}
+.tf-btn:hover:not(:disabled){border-color:var(--accent-light);background:rgba(59,130,246,.08)}
+.tf-btn.correct{border-color:var(--correct);background:rgba(16,185,129,.12)}
+.tf-btn.wrong{border-color:var(--wrong);background:rgba(239,68,68,.1)}
+.tf-btn:disabled{cursor:default}
+
+/* BUTTONS */
+.btn-next{border:none;border-radius:10px;padding:13px 32px;color:#fff;font-family:'Cinzel',serif;font-size:12px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;transition:transform .2s,box-shadow .2s;background:linear-gradient(135deg,var(--accent-dim),var(--accent));display:none}
+.btn-next.show{display:inline-block}
+.btn-next:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(59,130,246,.4)}
+.btn-check{width:100%;padding:.85rem;background:var(--panel);border:1.5px solid var(--border);color:var(--text);border-radius:10px;font-family:'Cinzel',serif;font-weight:600;font-size:.88rem;cursor:pointer;margin-top:.65rem;transition:all .2s;letter-spacing:.05em}
+.btn-check:hover{border-color:var(--accent)}
+
+/* QUIZ TOPBAR */
+.quiz-topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}
+.btn-back{background:none;border:1px solid var(--border);border-radius:8px;color:var(--muted);padding:7px 14px;cursor:pointer;font-family:'Cinzel',serif;font-size:11px;letter-spacing:.08em;transition:border-color .2s,color .2s}
+.btn-back:hover{border-color:var(--accent);color:var(--accent-light)}
+.mode-label{font-family:'Cinzel',serif;font-size:11px;letter-spacing:.12em;color:var(--accent-light)}
+.counter{font-family:'Cinzel',serif;font-size:13px;color:var(--muted);background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:7px 14px}
+
+/* RESULT */
+.result-center{text-align:center;margin-bottom:36px}
+.score-ring{width:130px;height:130px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;margin:0 auto 20px;animation:orbitPulse 2.5s ease infinite}
+.score-ring .grade{font-family:'Cinzel',serif;font-size:40px;font-weight:700;line-height:1}
+.score-ring .frac{font-family:'Cinzel',serif;font-size:13px;color:var(--muted);margin-top:4px}
+.result-label{font-family:'Cinzel',serif;font-size:26px;font-weight:600;margin-bottom:8px}
+.result-sub{font-size:17px;color:var(--muted)}
+.result-sub strong{color:var(--text)}
+
+/* REVIEW */
+.review-title{font-family:'Cinzel',serif;font-size:13px;letter-spacing:.1em;color:var(--muted);margin-bottom:16px}
+.review-list{display:flex;flex-direction:column;gap:8px;margin-bottom:28px}
+.review-item{display:flex;align-items:flex-start;gap:12px;padding:12px 16px;background:var(--panel);border:1px solid var(--border);border-radius:10px;font-size:14.5px;line-height:1.45}
+.review-dot{width:22px;height:22px;min-width:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-family:'Cinzel',serif;font-weight:700;margin-top:1px}
+.review-dot.ok{background:rgba(16,185,129,.15);color:var(--correct);border:1px solid rgba(16,185,129,.4)}
+.review-dot.bad{background:rgba(239,68,68,.1);color:var(--wrong);border:1px solid rgba(239,68,68,.3)}
+
+/* RESULT ACTIONS */
+.result-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:24px}
+.btn-outline{border:1px solid var(--border);border-radius:10px;padding:12px 28px;color:var(--muted);background:none;font-family:'Cinzel',serif;font-size:12px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;transition:border-color .2s,color .2s}
+.btn-outline:hover{border-color:var(--accent);color:var(--accent-light)}
+.btn-teal{border:none;border-radius:10px;padding:13px 28px;color:#fff;font-family:'Cinzel',serif;font-size:12px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;background:linear-gradient(135deg,rgba(14,165,233,.7),var(--teal));transition:transform .2s,box-shadow .2s}
+.btn-teal:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(14,165,233,.4)}
+
+/* ERROR SUMMARY */
+.error-summary{background:var(--panel);border:1px solid rgba(239,68,68,.2);border-radius:16px;padding:1.4rem;margin-bottom:1.2rem;text-align:left;max-height:280px;overflow-y:auto}
+.error-summary h4{font-family:'Cinzel',serif;font-size:.9rem;font-weight:600;color:var(--wrong);margin-bottom:.8rem;text-align:center;letter-spacing:.08em}
+.err-item{border-bottom:1px solid var(--border);padding:.65rem 0;font-size:.85rem;line-height:1.5}
+.err-item:last-child{border-bottom:none;padding-bottom:0}
+.err-item .err-q{color:var(--text);font-weight:600;margin-bottom:.2rem}
+.err-item .err-correct{color:var(--correct);font-size:.82rem}
+
+/* SHOP */
+.shop-section-title{font-family:'Cinzel',serif;font-size:.85rem;color:var(--muted);margin:1rem 0 .5rem;font-weight:600;text-transform:uppercase;letter-spacing:.08em;display:flex;align-items:center;justify-content:space-between}
+.shop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.65rem}
+.shop-item{background:var(--panel);border:1.5px solid var(--border);border-radius:16px;padding:1.1rem;text-align:center;cursor:pointer;transition:all .25s;position:relative}
+.shop-item:hover:not(.locked){border-color:var(--accent);transform:translateY(-3px);box-shadow:0 8px 24px rgba(59,130,246,.2)}
+.shop-item.owned{border-color:var(--correct);background:rgba(16,185,129,.05)}
+.shop-item.active-item{border-color:var(--gold);background:rgba(245,158,11,.06)}
+.shop-item.locked{opacity:.45;cursor:not-allowed}
+.shop-emoji{font-size:2.2rem;display:block;margin-bottom:.5rem}
+.shop-name{font-family:'Cinzel',serif;font-weight:700;font-size:.8rem;margin-bottom:.25rem;letter-spacing:.03em}
+.shop-desc{font-size:.75rem;color:var(--muted);margin-bottom:.65rem;line-height:1.3}
+.shop-price{display:inline-flex;align-items:center;gap:4px;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.25);border-radius:999px;padding:3px 9px;font-weight:700;font-size:.78rem;color:var(--gold);font-family:'Cinzel',serif}
+.shop-price.owned-lbl{background:rgba(16,185,129,.1);border-color:rgba(16,185,129,.25);color:var(--correct)}
+.shop-price.active-lbl{background:rgba(245,158,11,.2);border-color:rgba(245,158,11,.5);color:var(--gold)}
+
+/* LEVEL & STATS */
+.lvl-wrap{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:1rem 1.2rem;margin-bottom:1.2rem}
+.lvl-head{display:flex;justify-content:space-between;margin-bottom:.5rem;font-family:'Cinzel',serif;font-size:.83rem;font-weight:600}
+.lvl-bar{height:8px;background:var(--card);border-radius:999px;overflow:hidden}
+.lvl-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent-dim),var(--teal));transition:width .5s ease;box-shadow:0 0 8px rgba(59,130,246,.5)}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:.65rem}
+.stat-card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:.9rem;text-align:center}
+.stat-big{font-family:'Cinzel',serif;font-size:1.6rem;font-weight:700;color:var(--accent-light)}
+.stat-label{font-size:.75rem;color:var(--muted);margin-top:.25rem}
+
+/* MASTERY */
+.mastery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:.7rem}
+.mastery-card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:1rem}
+.mastery-card.unlocked{border-color:var(--correct);background:rgba(16,185,129,.05)}
+.mastery-top{display:flex;align-items:center;gap:.6rem;margin-bottom:.5rem}
+.mastery-emoji{font-size:1.4rem}
+.mastery-name{font-family:'Cinzel',serif;font-weight:600;font-size:.85rem}
+.mastery-bar-wrap{height:5px;background:var(--card);border-radius:999px;overflow:hidden;margin:.5rem 0 .3rem}
+.mastery-bar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent-dim),var(--teal));transition:width .5s ease}
+.mastery-txt{font-size:.75rem;color:var(--muted)}
+
+/* ACHIEVEMENTS */
+.ach-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:.7rem}
+.ach-card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:1rem;opacity:.45}
+.ach-card.unlocked{opacity:1;border-color:var(--gold);background:rgba(245,158,11,.05)}
+.ach-top{display:flex;align-items:center;gap:.5rem;margin-bottom:.4rem}
+.ach-emoji{font-size:1.3rem}
+.ach-name{font-family:'Cinzel',serif;font-weight:600;font-size:.82rem}
+.ach-desc{font-size:.75rem;color:var(--muted);line-height:1.35}
+
+/* THEORY MODAL */
+.theory-modal{position:fixed;inset:0;background:rgba(5,13,26,.85);z-index:500;display:none;align-items:flex-start;justify-content:center;padding:24px 16px 32px;overflow-y:auto;backdrop-filter:blur(4px)}
+.theory-modal.show{display:flex}
+.theory-inner{background:var(--panel);border:1px solid var(--border);border-radius:20px;width:100%;max-width:720px;margin:auto;max-height:90vh;overflow-y:auto}
+.theory-head{padding:22px 26px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:var(--panel);z-index:5;border-radius:20px 20px 0 0}
+.theory-head h3{font-family:'Cinzel',serif;font-size:1rem;font-weight:600;color:var(--accent-light);letter-spacing:.08em}
+.theory-close{background:none;border:1px solid var(--border);color:var(--muted);width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:.85rem;display:flex;align-items:center;justify-content:center;transition:.2s}
+.theory-close:hover{border-color:var(--accent);color:var(--accent-light)}
+.theory-body{padding:20px 26px 32px}
+.theory-card{background:var(--card);border:1px solid var(--border);border-left:3px solid var(--tl-color,var(--accent));border-radius:12px;padding:1rem 1.2rem;cursor:pointer;transition:.2s;margin-bottom:.65rem}
+.theory-card:hover{border-color:var(--accent-light);transform:translateX(3px)}
+.theory-card h4{font-family:'Cinzel',serif;font-weight:600;font-size:.9rem;color:var(--text);margin-bottom:.25rem}
+.theory-card p{font-size:.8rem;color:var(--muted)}
+.theory-detail{display:none;background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:1.2rem 1.4rem;margin-bottom:.65rem;animation:fadeUp .3s ease}
+.theory-detail.show{display:block}
+
+/* Theory inner styles */
+.sec-t{margin-bottom:20px}
+.sec-title-t{font-family:'Cinzel',serif;font-size:.65rem;letter-spacing:2.5px;text-transform:uppercase;color:var(--accent-light);font-weight:600;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+.def-t{background:var(--panel);border-left:3px solid var(--accent);padding:10px 14px;margin-bottom:12px;font-size:.9rem;line-height:1.65;color:var(--text);border-radius:0 8px 8px 0}
+.def-t strong{color:var(--accent-light)}
+.formula-t{background:var(--card);border:1px solid rgba(59,130,246,.3);border-radius:10px;padding:.9rem;margin:10px 0;font-family:'Cinzel',serif;font-weight:600;font-size:1rem;text-align:center;color:var(--teal)}
+.clean-t{list-style:none;display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.clean-t li{display:flex;gap:10px;font-size:.85rem;line-height:1.6;color:var(--text)}
+.clean-t li::before{content:'—';color:var(--accent-light);flex-shrink:0;font-weight:600}
+.clean-t li strong{color:var(--accent-light)}
+.table-t{width:100%;border-collapse:collapse;font-size:.82rem;margin-top:4px}
+.table-t th{background:var(--panel);color:var(--accent-light);font-family:'Cinzel',serif;font-weight:600;padding:8px 12px;text-align:left;border:1px solid var(--border)}
+.table-t td{padding:8px 12px;border:1px solid var(--border);color:var(--text);vertical-align:top;line-height:1.5}
+.table-t tr:nth-child(even) td{background:rgba(255,255,255,.02)}
+.summary-t{background:rgba(59,130,246,.05);border:1px solid rgba(59,130,246,.2);border-radius:10px;padding:12px 16px;margin-top:20px}
+.summary-label-t{font-family:'Cinzel',serif;font-size:.6rem;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+.summary-t p{font-family:'EB Garamond',serif;font-size:.92rem;font-style:italic;line-height:1.7;color:var(--text)}
+.two-t{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}
+@media(max-width:540px){.two-t{grid-template-columns:1fr}}
+.box-t{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:13px 14px}
+.box-t h4{font-family:'Cinzel',serif;font-size:.7rem;letter-spacing:1.5px;text-transform:uppercase;color:var(--accent-light);font-weight:600;margin-bottom:8px}
+.elem-grid-t{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-top:8px}
+.elem-chip-t{border-radius:8px;border:1.5px solid var(--chip-color,var(--accent));padding:12px 10px;text-align:center}
+.chip-title-t{font-family:'Cinzel',serif;font-size:.65rem;letter-spacing:2px;text-transform:uppercase;font-weight:700;color:var(--chip-color,var(--accent));margin-bottom:6px}
+.chip-body-t{font-size:.8rem;color:var(--text);line-height:1.45}
+.formula-grid-t{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}
+@media(max-width:540px){.formula-grid-t{grid-template-columns:1fr}}
+.fcard-t{background:var(--panel);border:1px solid var(--border);border-top:2px solid var(--fcard-color,var(--accent));border-radius:8px;padding:12px 14px}
+.fcard-title-t{font-family:'Cinzel',serif;font-size:.6rem;letter-spacing:2px;text-transform:uppercase;font-weight:700;color:var(--fcard-color,var(--accent));margin-bottom:8px}
+.fcard-eq-t{font-family:'EB Garamond',serif;font-size:.98rem;color:var(--text);font-style:italic;margin-bottom:5px;text-align:center}
+.fcard-vars-t{font-size:.74rem;color:var(--muted);line-height:1.55}
+.fcard-vars-t span{display:block}
+
+/* TOAST & FLOAT */
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--card);border:1px solid var(--border);color:var(--text);padding:.7rem 1.4rem;border-radius:999px;font-family:'Cinzel',serif;font-size:.82rem;font-weight:600;opacity:0;pointer-events:none;transition:.3s;z-index:9000;white-space:nowrap;letter-spacing:.04em}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.floatpt{position:fixed;pointer-events:none;z-index:9001;font-family:'Cinzel',serif;font-weight:700;font-size:1.3rem;color:var(--correct);animation:floatPt 1.4s ease forwards}
+@keyframes floatPt{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-60px)}}
+.conf{position:fixed;z-index:9002;border-radius:2px;animation:confFall var(--d) ease forwards}
+@keyframes confFall{0%{transform:translateY(-20px) rotate(0);opacity:1}100%{transform:translateY(105vh) rotate(720deg);opacity:0}}
+
+/* POWERUP BAR */
+.powerup-action-bar{display:flex;gap:.5rem;margin-bottom:.8rem;flex-wrap:wrap}
+.pup-btn{background:var(--panel);border:1.5px solid var(--border);border-radius:10px;padding:.5rem .9rem;font-size:.75rem;font-weight:700;cursor:pointer;font-family:'Cinzel',serif;display:flex;align-items:center;gap:.35rem;transition:.2s;color:var(--text);letter-spacing:.03em}
+.pup-btn:hover:not(:disabled){border-color:var(--gold);color:var(--gold)}
+.pup-btn:disabled{opacity:.35;cursor:not-allowed}
+.pup-btn.shield-btn{border-color:rgba(16,185,129,.3);color:var(--correct)}
+.pup-btn.skip-btn{border-color:rgba(245,158,11,.3);color:var(--gold)}
+.pup-btn.hint-btn{border-color:rgba(167,139,250,.3);color:var(--purple)}
+
+/* PRESTIGE */
+.prestige-badge{background:linear-gradient(135deg,#7b2ff7,#f357a8);color:#fff;border-radius:999px;padding:.3rem .9rem;font-family:'Cinzel',serif;font-size:.75rem;font-weight:700;display:inline-flex;align-items:center;gap:.35rem;margin-bottom:.5rem;letter-spacing:.05em}
+@keyframes prestigeGlow{0%,100%{box-shadow:0 0 20px rgba(123,47,247,.4),0 0 40px rgba(243,87,168,.2)}50%{box-shadow:0 0 40px rgba(123,47,247,.7),0 0 80px rgba(243,87,168,.4)}}
+.prestige-aura{animation:prestigeGlow 3s ease infinite}
+
+/* PROFILE */
+.profile-hero{background:var(--panel);border:1px solid var(--border);border-radius:20px;padding:2rem;text-align:center;margin-bottom:1.2rem;position:relative;overflow:hidden}
+.profile-hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,rgba(59,130,246,.1),transparent 70%);pointer-events:none}
+.profile-avatar-wrap{position:relative;display:inline-block;margin-bottom:1rem}
+.profile-avatar{width:80px;height:80px;border-radius:50%;border:2px solid var(--border);background:var(--card);display:flex;align-items:center;justify-content:center;font-size:2.4rem;margin:0 auto;transition:.3s}
+.profile-avatar.prestige-border{border-color:transparent;background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(135deg,#7b2ff7,#f357a8,#7b2ff7) border-box;border-width:2px}
+.profile-name{font-family:'Cinzel',serif;font-size:1.3rem;font-weight:700;color:var(--text);margin-bottom:.25rem}
+.profile-title-row{display:flex;align-items:center;justify-content:center;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem}
+.profile-title-badge{font-family:'Cinzel',serif;font-size:.75rem;font-weight:600;padding:.25rem .75rem;border-radius:999px;border:1px solid var(--border);color:var(--muted)}
+.profile-title-badge.prestige-badge-inline{background:linear-gradient(135deg,rgba(123,47,247,.2),rgba(243,87,168,.2));border-color:rgba(123,47,247,.5);color:#c084fc}
+.profile-stats-row{display:flex;justify-content:center;gap:2rem;flex-wrap:wrap}
+.profile-stat{text-align:center}
+.profile-stat .ps-val{font-family:'Cinzel',serif;font-size:1.4rem;font-weight:700;color:var(--accent-light)}
+.profile-stat .ps-lbl{font-size:.72rem;color:var(--muted);margin-top:2px}
+
+/* PRESTIGE PANEL */
+.prestige-panel{background:linear-gradient(135deg,rgba(123,47,247,.08),rgba(243,87,168,.06));border:1px solid rgba(123,47,247,.3);border-radius:16px;padding:1.4rem;margin-bottom:1.2rem}
+.prestige-panel-title{font-family:'Cinzel',serif;font-size:.85rem;font-weight:700;letter-spacing:.1em;color:#c084fc;margin-bottom:.8rem;display:flex;align-items:center;gap:.5rem}
+.prestige-count-ring{width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#7b2ff7,#f357a8);display:flex;align-items:center;justify-content:center;font-family:'Cinzel',serif;font-size:1.3rem;font-weight:700;color:#fff;margin:0 auto .6rem;box-shadow:0 0 24px rgba(123,47,247,.5)}
+.prestige-req{font-size:.82rem;color:var(--muted);line-height:1.6;margin-bottom:1rem}
+.prestige-req strong{color:var(--text)}
+.prestige-reward-list{display:flex;flex-direction:column;gap:.4rem;margin-bottom:1rem}
+.prestige-reward-item{display:flex;align-items:center;gap:.6rem;font-size:.82rem;color:var(--text);background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:8px;padding:.4rem .7rem}
+.prestige-history{margin-top:.8rem}
+.prestige-history-title{font-family:'Cinzel',serif;font-size:.65rem;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:.5rem}
+.prestige-entry{display:flex;align-items:center;gap:.6rem;padding:.4rem 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:.8rem;color:var(--muted)}
+.prestige-entry:last-child{border-bottom:none}
+.prestige-entry .pe-num{width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,#7b2ff7,#f357a8);display:flex;align-items:center;justify-content:center;font-family:'Cinzel',serif;font-size:.65rem;font-weight:700;color:#fff;flex-shrink:0}
+.btn-prestige{width:100%;padding:1rem;background:linear-gradient(135deg,#7b2ff7,#f357a8);color:#fff;border:none;border-radius:12px;font-family:'Cinzel',serif;font-weight:700;font-size:.9rem;cursor:pointer;letter-spacing:.08em;transition:.2s;box-shadow:0 4px 20px rgba(123,47,247,.4)}
+.btn-prestige:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 8px 32px rgba(123,47,247,.6)}
+.btn-prestige:disabled{opacity:.4;cursor:not-allowed;transform:none}
+
+/* TITLE SELECTOR */
+.title-selector{margin-top:1rem}
+.title-selector-label{font-family:'Cinzel',serif;font-size:.65rem;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:.5rem}
+.title-chips{display:flex;flex-wrap:wrap;gap:.4rem}
+.title-chip{background:var(--card);border:1px solid var(--border);border-radius:999px;padding:.3rem .8rem;font-family:'Cinzel',serif;font-size:.72rem;cursor:pointer;color:var(--muted);transition:.2s}
+.title-chip:hover{border-color:var(--accent);color:var(--accent-light)}
+.title-chip.active-title-chip{background:linear-gradient(135deg,var(--accent-dim),var(--accent));color:#fff;border-color:transparent}
+.title-chip.prestige-title-chip{background:linear-gradient(135deg,rgba(123,47,247,.2),rgba(243,87,168,.2));border-color:rgba(123,47,247,.4);color:#c084fc}
+.title-chip.prestige-title-chip.active-title-chip{background:linear-gradient(135deg,#7b2ff7,#f357a8);color:#fff;border-color:transparent}
+
+/* SCREENS */
+.screen{display:none}
+.screen.active{display:block}
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+<div id="particles"></div>
+
+<!-- NAME SCREEN -->
+<div id="nameScreen">
+  <div class="name-box anim-scale">
+    <h2>FyQ · Fuerzas</h2>
+    <p>Escribe tu nombre para comenzar el juego de <em>Fuerzas, Gravedad y Ley de Hooke</em></p>
+    <input id="playerNameInput" class="name-input" type="text" maxlength="20" placeholder="Tu nombre" autocomplete="off" onkeydown="if(event.key==='Enter')confirmName()">
+    <button class="name-btn" onclick="confirmName()">COMENZAR →</button>
+  </div>
+</div>
+
+<div id="mainWrap" style="display:none">
+<div id="app">
+
+<!-- HOME SCREEN -->
+<div id="screen-home" class="screen active">
+  <div class="anim-slide" style="text-align:center;margin-bottom:36px">
+    <div class="pill" style="margin-bottom:16px">FÍSICA Y QUÍMICA · FUERZAS Y GRAVEDAD</div>
+    <h1 class="cinzel shimmer-text" style="font-size:clamp(24px,6vw,42px);font-weight:700;letter-spacing:.05em;line-height:1.2;margin-bottom:10px">
+      Fuerzas, Gravedad<br>y Ley de Hooke
+    </h1>
+    <div id="homeHeader" style="color:var(--muted);font-size:15px;margin-top:4px"></div>
+  </div>
+
+  <div class="scorebar" id="homeScorebar">
+    <div class="chip" id="chipCoins">🪙 <span id="hCoins">0</span></div>
+    <div class="chip" id="chipStreak">🔥 <span id="hStreak">0</span></div>
+    <div class="chip" id="chipLevel">⭐ <span id="hLevel">Nv.1</span></div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('tabJuego',this)">⚡ Jugar</button>
+    <button class="tab" onclick="showTab('tabPerfil',this);renderPerfil()">👤 Perfil</button>
+    <button class="tab" onclick="showTab('tabTienda',this)">🏪 Tienda</button>
+    <button class="tab" onclick="showTab('tabMaestria',this)">🎓 Maestría</button>
+    <button class="tab" onclick="showTab('tabLogros',this)">🏆 Logros</button>
+    <button class="tab" onclick="showTab('tabStats',this)">📊 Stats</button>
+    <button class="tab" onclick="openTheory()">📖 Teoría</button>
+  </div>
+
+  <!-- JUGAR TAB -->
+  <div id="tabJuego" class="sec active">
+    <div class="mode-grid">
+      <div class="mode-card" onclick="startMode('test')">
+        <div class="corner tl"></div><div class="corner br"></div>
+        <div class="mode-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent-light)" stroke-width="1.5">
+            <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/>
+          </svg>
+        </div>
+        <h2>Test</h2>
+        <p>Preguntas de opción múltiple sobre fuerzas, gravedad y Ley de Hooke</p>
+        <div class="tag">20 preguntas</div>
+      </div>
+      <div class="mode-card teal" onclick="startMode('fill')">
+        <div class="corner tl"></div><div class="corner br"></div>
+        <div class="mode-icon" style="border-color:rgba(14,165,233,.4);background:rgba(14,165,233,.06)">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="1.5">
+            <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
+          </svg>
+        </div>
+        <h2>Completa</h2>
+        <p>Rellena los huecos con el concepto o fórmula correcta</p>
+        <div class="tag">15 preguntas</div>
+      </div>
+      <div class="mode-card purple" onclick="startMode('match')">
+        <div class="corner tl"></div><div class="corner br"></div>
+        <div class="mode-icon" style="border-color:rgba(167,139,250,.4);background:rgba(167,139,250,.06)">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--purple)" stroke-width="1.5">
+            <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>
+          </svg>
+        </div>
+        <h2>Relaciona</h2>
+        <p>Empareja conceptos con sus definiciones o fórmulas</p>
+        <div class="tag">por tandas</div>
+      </div>
+      <div class="mode-card gold" onclick="startMode('tf')">
+        <div class="corner tl"></div><div class="corner br"></div>
+        <div class="mode-icon" style="border-color:rgba(245,158,11,.4);background:rgba(245,158,11,.06)">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="1.5">
+            <circle cx="12" cy="12" r="10"/><path d="M9 12l2 2 4-4"/>
+          </svg>
+        </div>
+        <h2>V/F</h2>
+        <p>Verdadero o falso: pon a prueba si realmente lo sabes</p>
+        <div class="tag">14 afirmaciones</div>
+      </div>
+    </div>
+
+    <div class="formula-strip anim-slide" style="animation-delay:.16s">
+      <div class="formula-item"><div class="f">F = m · a</div><div class="l">2ª Ley de Newton</div></div>
+      <div class="formula-item"><div class="f">F = G·m₁·m₂/r²</div><div class="l">Gravitación</div></div>
+      <div class="formula-item"><div class="f">P = m · g</div><div class="l">Peso</div></div>
+      <div class="formula-item"><div class="f">F = −k · Δx</div><div class="l">Ley de Hooke</div></div>
+    </div>
+  </div>
+
+  <!-- PERFIL -->
+  <div id="tabPerfil" class="sec">
+    <!-- Hero de perfil -->
+    <div class="profile-hero" id="profileHero">
+      <div class="profile-avatar-wrap">
+        <div class="profile-avatar" id="profileAvatar">⚛️</div>
+      </div>
+      <div class="profile-name" id="profileName"></div>
+      <div class="profile-title-row" id="profileTitleRow"></div>
+      <div class="profile-stats-row">
+        <div class="profile-stat"><div class="ps-val" id="pStatLevel">1</div><div class="ps-lbl">Nivel</div></div>
+        <div class="profile-stat"><div class="ps-val" id="pStatPrestige">0</div><div class="ps-lbl">Prestigios</div></div>
+        <div class="profile-stat"><div class="ps-val" id="pStatCorrect">0</div><div class="ps-lbl">Correctas</div></div>
+        <div class="profile-stat"><div class="ps-val" id="pStatStreak">0</div><div class="ps-lbl">Mejor racha</div></div>
+      </div>
+    </div>
+
+    <!-- Panel de Prestigio -->
+    <div class="prestige-panel">
+      <div class="prestige-panel-title">✦ Sistema de Prestigio</div>
+      <div style="display:flex;align-items:center;gap:1.2rem;margin-bottom:.8rem">
+        <div>
+          <div class="prestige-count-ring" id="prestigeRing">0</div>
+          <div style="text-align:center;font-family:'Cinzel',serif;font-size:.7rem;color:var(--muted)" id="prestigeTitleLabel">—</div>
+        </div>
+        <div style="flex:1">
+          <div class="prestige-req" id="prestigeReqText"></div>
+          <div class="prestige-reward-list" id="prestigeRewardList"></div>
+        </div>
+      </div>
+      <button class="btn-prestige" id="btnPrestige" onclick="doPrestige()" disabled>✦ HACER PRESTIGIO</button>
+      <div class="prestige-history" id="prestigeHistory" style="display:none">
+        <div class="prestige-history-title">Historial de prestigios</div>
+        <div id="prestigeHistoryList"></div>
+      </div>
+    </div>
+
+    <!-- Selector de título -->
+    <div class="lvl-wrap">
+      <div class="title-selector">
+        <div class="title-selector-label">Título activo</div>
+        <div class="title-chips" id="titleChips"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TIENDA -->  <div id="tabTienda" class="sec">
+    <div class="shop-section-title">Consumibles <span id="shopCoinsLabel" style="color:var(--gold)">🪙 0</span></div>
+    <div class="shop-grid" id="shopStreak"></div>
+    <div class="shop-section-title" style="margin-top:1.2rem">Potenciadores</div>
+    <div class="shop-grid" id="shopPower"></div>
+    <div class="shop-section-title" style="margin-top:1.2rem">Avatares</div>
+    <div class="shop-grid" id="shopEmoji"></div>
+  </div>
+
+  <!-- MAESTRÍA -->
+  <div id="tabMaestria" class="sec">
+    <p style="color:var(--muted);font-size:.88rem;margin-bottom:1rem">Responde preguntas de cada área para desbloquear maestrías.</p>
+    <div class="mastery-grid" id="masteryGrid"></div>
+  </div>
+
+  <!-- LOGROS -->
+  <div id="tabLogros" class="sec">
+    <div class="ach-grid" id="achGrid"></div>
+  </div>
+
+  <!-- STATS -->
+  <div id="tabStats" class="sec">
+    <div class="lvl-wrap">
+      <div class="lvl-head">
+        <span>⭐ Nivel <span id="statLevel">1</span></span>
+        <span style="color:var(--muted);font-weight:400" id="statXP">0 / 100 XP</span>
+      </div>
+      <div class="lvl-bar"><div class="lvl-fill" id="lvlFill" style="width:0%"></div></div>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-big" id="stAnswered">0</div><div class="stat-label">Respondidas</div></div>
+      <div class="stat-card"><div class="stat-big" id="stCorrect">0</div><div class="stat-label">Correctas</div></div>
+      <div class="stat-card"><div class="stat-big" id="stCoins">0</div><div class="stat-label">Monedas ganadas</div></div>
+      <div class="stat-card"><div class="stat-big" id="stBest">0</div><div class="stat-label">Mejor racha</div></div>
+      <div class="stat-card"><div class="stat-big" id="stTest">0</div><div class="stat-label">Rondas completadas</div></div>
+      <div class="stat-card"><div class="stat-big" id="stXPTotal">0</div><div class="stat-label">XP total</div></div>
+    </div>
+    <div style="text-align:center;margin-top:1.5rem">
+      <button class="btn-outline" onclick="if(confirm('¿Resetear todo el progreso?'))resetState()">Resetear progreso</button>
+    </div>
+  </div>
+</div>
+
+<!-- QUIZ SCREEN -->
+<div id="screen-quiz" class="screen">
+  <div class="quiz-topbar">
+    <button class="btn-back" onclick="goHome()">← SALIR</button>
+    <span class="mode-label" id="mode-label">TEST</span>
+    <div class="counter"><span id="q-counter">1 / 20</span></div>
+  </div>
+
+  <div class="scorebar" style="margin-bottom:1rem">
+    <div class="chip">🪙 <span id="qCoins">0</span></div>
+    <div class="chip">🔥 <span id="qStreak">0</span></div>
+  </div>
+
+  <div class="powerup-action-bar" id="powerupBar"></div>
+
+  <div class="progress-track">
+    <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+  </div>
+  <div class="progress-labels">
+    <span>Progreso</span>
+    <span class="score-label">✓ <span id="score-label">0</span> correctas</span>
+  </div>
+
+  <div class="question-card" id="question-card">
+    <div class="q-accent-tl" id="accent-tl"></div>
+    <div class="q-accent-br" id="accent-br"></div>
+    <div class="q-label" id="q-label">PREGUNTA 1</div>
+    <div class="q-text garamond" id="q-text"></div>
+    <div class="calc-badge" id="calc-badge"></div>
+  </div>
+
+  <div id="options-area"></div>
+
+  <div class="explanation" id="explanation">
+    <div class="exp-label" id="exp-label"></div>
+    <div class="exp-text garamond" id="exp-text"></div>
+  </div>
+
+  <div style="text-align:right">
+    <button class="btn-next" id="btn-next" onclick="nextQuestion()">Siguiente →</button>
+  </div>
+</div>
+
+<!-- RESULT SCREEN -->
+<div id="screen-result" class="screen">
+  <div class="result-center anim-scale">
+    <div class="score-ring" id="score-ring">
+      <div class="grade" id="result-grade">A</div>
+      <div class="frac" id="result-frac">—</div>
+    </div>
+    <div class="result-label cinzel" id="result-label">—</div>
+    <p class="result-sub garamond" id="result-sub"></p>
+  </div>
+
+  <div class="divider"></div>
+  <div class="review-title cinzel">Revisión de respuestas</div>
+  <div class="review-list" id="review-list"></div>
+
+  <div id="errorsArea"></div>
+
+  <div class="result-actions">
+    <button class="btn-next show" onclick="repeatMode()">Repetir modo</button>
+    <button class="btn-outline" onclick="goHome()">Inicio</button>
+  </div>
+</div>
+
+</div><!-- /app -->
+</div><!-- /mainWrap -->
+
+<!-- THEORY MODAL -->
+<div class="theory-modal" id="theoryModal" onclick="if(event.target===this)closeTheory()">
+  <div class="theory-inner">
+    <div class="theory-head">
+      <h3>TEORÍA · FUERZAS Y HOOKE</h3>
+      <button class="theory-close" onclick="closeTheory()">✕</button>
+    </div>
+    <div class="theory-body" id="theoryBody"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════
+// PREGUNTAS TEST
+// ═══════════════════════════════════════
+const TEST_QS=[
+  {q:"¿Cuál es la 1ª Ley de Newton (Ley de la Inercia)?",opts:["Un cuerpo en reposo siempre permanece en reposo","Un cuerpo mantiene su estado de reposo o movimiento rectilíneo uniforme si no actúa fuerza externa","La aceleración es directamente proporcional a la fuerza","Por cada acción existe una reacción igual y contraria"],a:1,exp:"La 1ª Ley de Newton establece que un cuerpo en reposo o en MRU sigue así si no actúa sobre él ninguna fuerza externa.",area:'newton'},
+  {q:"¿Qué expresa la 2ª Ley de Newton (F = m · a)?",opts:["La fuerza de atracción entre masas","La aceleración de un objeto es directamente proporcional a la fuerza neta e inversamente proporcional a su masa","La fuerza de un muelle es proporcional al alargamiento","A más fuerza, menos aceleración siempre"],a:1,exp:"La 2ª Ley establece F = m·a. Más fuerza → más aceleración; más masa → menos aceleración con la misma fuerza.",area:'newton'},
+  {q:"¿Qué enuncia la 3ª Ley de Newton (Acción-Reacción)?",opts:["La fuerza depende de la masa y la distancia","Cuando un cuerpo ejerce una fuerza sobre otro, el segundo ejerce una fuerza igual y contraria sobre el primero","La aceleración es siempre positiva","La gravedad solo actúa sobre masas grandes"],a:1,exp:"La 3ª Ley: acción y reacción son iguales en módulo y opuestas en sentido. Ejemplo: saltar de un bote mueve el bote hacia atrás.",area:'newton'},
+  {q:"¿Qué es la fuerza de la gravedad?",opts:["Una fuerza que solo existe en la Tierra","Una fuerza de repulsión entre masas","Una fuerza de atracción que surge entre cuerpos con masa","Una fuerza que solo afecta a objetos grandes"],a:2,exp:"La gravedad es una fuerza de atracción universal entre cuerpos con masa. La Tierra nos atrae hacia su centro.",area:'gravedad'},
+  {q:"¿De qué depende la fuerza de gravedad entre dos cuerpos?",opts:["Solo de la masa de los cuerpos","Solo de la distancia entre ellos","De las masas de ambos cuerpos y de la distancia al cuadrado","De la velocidad de los cuerpos"],a:2,exp:"La ley de gravitación universal (F = G·m₁·m₂/r²) muestra que F depende del producto de las masas y del cuadrado de la distancia.",area:'gravitacion'},
+  {q:"En la fórmula F = G·(m₁·m₂)/r², ¿qué representa G?",opts:["La aceleración de la gravedad terrestre","La distancia entre los cuerpos","La constante de gravitación universal (6,674×10⁻¹¹ N·m²/kg²)","El peso del objeto"],a:2,exp:"G es la constante de gravitación universal, con valor 6,674×10⁻¹¹ N·m²/kg². Es la misma en todo el universo.",area:'gravitacion'},
+  {q:"Si la distancia entre dos masas se duplica, ¿qué ocurre con la fuerza gravitatoria?",opts:["Se duplica","Se reduce a la mitad","Se reduce cuatro veces","Se cuadruplica"],a:2,exp:"Como la fuerza es inversamente proporcional a r², si r·2 entonces F se divide por 4.",area:'gravitacion'},
+  {q:"¿Cuál es la diferencia entre masa y peso?",opts:["Son lo mismo, solo cambia la unidad","La masa varía según el planeta; el peso no","La masa es la cantidad de materia (kg) y el peso es la fuerza gravitatoria (N)","El peso se mide en kg y la masa en N"],a:2,exp:"Masa = cantidad de materia, invariable, en kg. Peso = fuerza de la gravedad sobre esa masa, varía según el planeta, en N.",area:'peso'},
+  {q:"¿Cuál es la fórmula del peso?",opts:["P = m / g","P = m + g","P = m · g","P = g / m"],a:2,exp:"P = m · g, donde P es el peso (N), m la masa (kg) y g la aceleración de la gravedad (m/s²).",area:'peso'},
+  {q:"¿Cuánto pesa en la Luna un objeto de 70 kg? (g_Luna = 1,62 m/s²)",opts:["70 N","113,4 N","686,7 N","42 N"],a:1,exp:"P = m·g = 70 · 1,62 = 113,4 N. La masa es 70 kg en cualquier lugar; el peso varía.",area:'peso'},
+  {q:"¿Qué descubrió Hooke al estudiar los muelles?",opts:["Que todos los muelles tienen la misma rigidez","Que existe relación directamente proporcional entre fuerza aplicada y alargamiento","Que los muelles solo se estiran, nunca se comprimen","Que la fuerza de un muelle no depende del material"],a:1,exp:"Hooke descubrió que el alargamiento de un muelle es directamente proporcional a la fuerza aplicada: F = k·Δx.",area:'hooke'},
+  {q:"¿Qué expresa el signo negativo en F = -k·Δx?",opts:["Que la fuerza siempre es negativa","Que la fuerza recuperadora es opuesta al desplazamiento","Que k es siempre negativa","Que el muelle solo se comprime"],a:1,exp:"El signo negativo indica que la fuerza del muelle se opone al desplazamiento: si estiras, el muelle tira hacia dentro; si comprimes, empuja hacia fuera.",area:'hooke'},
+  {q:"¿Qué unidades tiene la constante elástica k?",opts:["kg","m/s²","N/m","J"],a:2,exp:"La constante elástica k se mide en N/m (newtons por metro). Cuanto mayor k, más rígido es el muelle.",area:'hooke'},
+  {q:"Si k = 200 N/m y se aplica F = 40 N, ¿cuánto se alarga el muelle?",opts:["8 m","0,2 m","5000 m","0,5 m"],a:1,exp:"De F = k·Δx → Δx = F/k = 40/200 = 0,2 m",area:'hooke'},
+  {q:"Un objeto de 5 kg en la Tierra (g = 9,81 m/s²). ¿Cuál es su peso?",opts:["5 N","49,05 N","9,81 N","50 N"],a:1,exp:"P = m·g = 5 · 9,81 = 49,05 N",area:'peso'},
+  {q:"¿En qué se mide la fuerza en el Sistema Internacional?",opts:["kg","J","N (Newtons)","W"],a:2,exp:"La fuerza se mide en Newtons (N) en el Sistema Internacional. 1 N = 1 kg·m/s².",area:'newton'},
+  {q:"Un muelle tiene k = 500 N/m. Si se alarga Δx = 0,1 m, ¿qué fuerza se aplica?",opts:["5000 N","50 N","5 N","0,0002 N"],a:1,exp:"F = k·Δx = 500 · 0,1 = 50 N",area:'hooke'},
+  {q:"¿Qué variable NO influye en la ley de gravitación universal?",opts:["La masa de los cuerpos","La temperatura","La distancia entre los cuerpos","La constante G"],a:1,exp:"La temperatura no aparece en F = G·m₁·m₂/r². Solo influyen las masas, la distancia y la constante G.",area:'gravitacion'},
+  {q:"¿Por qué un objeto pesa menos en Marte que en la Tierra? (g_Marte = 3,71 m/s²)",opts:["Porque la masa es menor en Marte","Porque la gravedad de Marte es menor que la de la Tierra","Porque Marte está más lejos del Sol","Porque el objeto se comprime en el espacio"],a:1,exp:"El peso P = m·g. La masa es igual en ambos planetas, pero g_Marte (3,71) < g_Tierra (9,81), así que el peso es menor.",area:'peso'},
+  {q:"¿Cuál es la aceleración de la gravedad terrestre estándar?",opts:["1,62 m/s²","3,71 m/s²","9,81 m/s²","6,674 m/s²"],a:2,exp:"La aceleración de la gravedad terrestre estándar es g = 9,81 m/s². Este valor varía ligeramente según la altitud y latitud.",area:'gravedad'},
+];
+
+const FILL_QS=[
+  {q:"La 1ª Ley de Newton también se llama Ley de la ___.",a:"inercia",alt:[]},
+  {q:"La fórmula de la 2ª Ley de Newton es F = m · ___.",a:"a",alt:["aceleración"]},
+  {q:"La 3ª Ley de Newton se llama Ley de ___ y Reacción.",a:"acción",alt:["accion"]},
+  {q:"La gravedad es una fuerza de ___ entre cuerpos con masa.",a:"atracción",alt:["atraccion"]},
+  {q:"En la ley de gravitación, G = 6,674 × 10⁻¹¹ N·m²/___².",a:"kg",alt:["kilogramos"]},
+  {q:"La fuerza gravitatoria es inversamente proporcional al cuadrado de la ___.",a:"distancia",alt:[]},
+  {q:"La masa es la cantidad de ___ de un cuerpo y no cambia de planeta en planeta.",a:"materia",alt:[]},
+  {q:"El peso se mide en ___ (símbolo N).",a:"newtons",alt:["newton","N"]},
+  {q:"La fórmula del peso es P = m · ___.",a:"g",alt:["gravedad"]},
+  {q:"La aceleración de la gravedad terrestre es ___ m/s² (aproximadamente).",a:"9,81",alt:["9.81","10"]},
+  {q:"La Ley de ___ dice que el alargamiento de un muelle es proporcional a la fuerza aplicada.",a:"Hooke",alt:["hooke"]},
+  {q:"En la Ley de Hooke, la letra ___ representa la constante elástica del muelle.",a:"k",alt:[]},
+  {q:"La constante elástica k se mide en N/___ (newtons partido por metro).",a:"m",alt:["metro"]},
+  {q:"El signo ___ en F = -k·Δx indica que la fuerza del muelle se opone al desplazamiento.",a:"negativo",alt:["-","menos"]},
+  {q:"Si F = 30 N y k = 150 N/m, el alargamiento Δx = ___ m.",a:"0,2",alt:["0.2"]},
+];
+
+const MATCH_SETS=[
+  {title:"Leyes de Newton",area:'newton',pairs:[
+    {term:"1ª Ley (Inercia)",def:"Sin fuerza externa, no hay cambio de movimiento"},
+    {term:"2ª Ley",def:"F = m · a"},
+    {term:"3ª Ley (Acción-Reacción)",def:"A toda acción, reacción igual y opuesta"},
+    {term:"Inercia",def:"Resistencia de un cuerpo a cambiar su estado"},
+  ]},
+  {title:"Gravitación y Peso",area:'gravitacion',pairs:[
+    {term:"G",def:"6,674 × 10⁻¹¹ N·m²/kg²"},
+    {term:"Masa",def:"Cantidad de materia (invariable, en kg)"},
+    {term:"Peso",def:"P = m · g (en Newtons, varía)"},
+    {term:"g en la Luna",def:"1,62 m/s²"},
+    {term:"g en la Tierra",def:"9,81 m/s²"},
+  ]},
+  {title:"Ley de Hooke",area:'hooke',pairs:[
+    {term:"F = −k · Δx",def:"Fórmula de la Ley de Hooke"},
+    {term:"k",def:"Constante elástica (N/m)"},
+    {term:"Δx",def:"Alargamiento o compresión (m)"},
+    {term:"Signo negativo",def:"La fuerza es opuesta al desplazamiento"},
+    {term:"Mayor k",def:"Muelle más rígido"},
+  ]},
+  {title:"Fórmulas clave",area:'formulas',pairs:[
+    {term:"F = m · a",def:"2ª Ley de Newton"},
+    {term:"F = G·m₁·m₂/r²",def:"Gravitación Universal"},
+    {term:"P = m · g",def:"Peso"},
+    {term:"F = −k · Δx",def:"Ley de Hooke"},
+  ]},
+];
+
+const TF_QS=[
+  {q:"La masa de un objeto varía según el planeta en que se encuentre.",a:false,exp:"Falso. La masa es invariable: siempre mide la misma cantidad de materia. Lo que varía de planeta en planeta es el peso.",area:'peso'},
+  {q:"El peso se mide en Newtons (N).",a:true,exp:"Correcto. El peso es una fuerza (P = m·g) y, por tanto, se mide en Newtons (N) en el SI.",area:'peso'},
+  {q:"La 3ª Ley de Newton establece que F = m·a.",a:false,exp:"Falso. Esa es la 2ª Ley. La 3ª Ley dice que a toda acción le corresponde una reacción igual y opuesta.",area:'newton'},
+  {q:"Si la distancia entre dos masas se triplica, la fuerza gravitatoria se divide entre 9.",a:true,exp:"Correcto. F ∝ 1/r². Si r·3, entonces F se divide por 3² = 9.",area:'gravitacion'},
+  {q:"La constante elástica k se mide en N/m.",a:true,exp:"Correcto. La constante k expresa cuántos Newtons se necesitan para estirar el muelle 1 metro.",area:'hooke'},
+  {q:"Un muelle con k mayor es más blando que uno con k menor.",a:false,exp:"Falso. Mayor k significa mayor rigidez: necesitas más fuerza para el mismo alargamiento.",area:'hooke'},
+  {q:"La aceleración de la gravedad en la Luna es mayor que en la Tierra.",a:false,exp:"Falso. g_Luna = 1,62 m/s² < g_Tierra = 9,81 m/s². La Luna tiene menos masa, por lo que atrae menos.",area:'gravedad'},
+  {q:"La fuerza de un muelle siempre va en sentido contrario al desplazamiento.",a:true,exp:"Correcto. El signo negativo de la Ley de Hooke (F = −k·Δx) indica que la fuerza recuperadora se opone al desplazamiento.",area:'hooke'},
+  {q:"La constante G de gravitación universal tiene el mismo valor en todo el universo.",a:true,exp:"Correcto. G = 6,674×10⁻¹¹ N·m²/kg² es universal: es la misma en cualquier lugar del cosmos.",area:'gravitacion'},
+  {q:"La inercia es la tendencia de los cuerpos a cambiar su movimiento espontáneamente.",a:false,exp:"Falso. La inercia es la tendencia de los cuerpos a MANTENER su estado de reposo o movimiento. Los cuerpos no cambian su movimiento solos.",area:'newton'},
+  {q:"Si la masa se duplica, el peso en la Tierra también se duplica.",a:true,exp:"Correcto. P = m·g. Si m·2, entonces P·2, ya que g es constante.",area:'peso'},
+  {q:"En el vacío, dos objetos de distinta masa caen a la misma velocidad.",a:true,exp:"Correcto. Sin rozamiento del aire, todos los cuerpos caen con la misma aceleración g, independientemente de su masa.",area:'gravedad'},
+  {q:"La fuerza gravitatoria aumenta cuando la distancia entre las masas aumenta.",a:false,exp:"Falso. Es inversamente proporcional: a mayor distancia, menor fuerza gravitatoria.",area:'gravitacion'},
+  {q:"Un cuerpo de 10 kg pesa aproximadamente 98,1 N en la Tierra.",a:true,exp:"Correcto. P = m·g = 10 · 9,81 = 98,1 N.",area:'peso'},
+];
+
+// ═══════════════════════════════════════
+// TIENDA & PROGRESIÓN
+// ═══════════════════════════════════════
+const STREAK_ITEMS=[
+  {id:'shield',emoji:'🛡️',name:'Escudo de racha',desc:'Protege tu racha una vez al fallar.',price:80,type:'shield'},
+  {id:'skip',emoji:'⏭️',name:'Saltar pregunta',desc:'Salta sin penalización ni puntos.',price:120,type:'skip'},
+  {id:'hint',emoji:'💡',name:'Pista',desc:'Recibe una pista sobre la pregunta actual.',price:100,type:'hint'},
+];
+const POWER_ITEMS=[
+  {id:'coins_boost',emoji:'🪙',name:'Lluvia de monedas',desc:'Duplica monedas durante 1 minuto.',price:150,type:'coins_boost',duration:60},
+  {id:'xp_boost',emoji:'⚡',name:'Impulso XP',desc:'Duplica la experiencia durante 1 minuto.',price:250,type:'xp_boost',duration:60},
+];
+const EMOJI_ITEMS=[
+  {id:'e_atom',emoji:'⚛️',name:'Átomo',desc:'Por defecto.',price:0},
+  {id:'e_fire',emoji:'🔥',name:'En llamas',desc:'Para rachas ardientes.',price:250},
+  {id:'e_magnet',emoji:'🧲',name:'Imán',desc:'El físico del grupo.',price:400},
+  {id:'e_brain',emoji:'🧠',name:'Cerebro',desc:'Para mentes brillantes.',price:600},
+  {id:'e_crown',emoji:'👑',name:'Corona',desc:'El conocimiento es poder.',price:1000},
+  {id:'e_rocket',emoji:'🚀',name:'Cohete',desc:'Sin límites.',price:1500},
+];
+const LEVEL_TITLES=[
+  {level:1,title:'Novato'},
+  {level:2,title:'Aprendiz'},
+  {level:3,title:'Estudiante'},
+  {level:5,title:'Físico Jr.'},
+  {level:7,title:'Newtoniano'},
+  {level:10,title:'Gravitólogo'},
+  {level:15,title:'Maestro de Fuerzas'},
+  {level:20,title:'Físico Experto'},
+];
+const MASTERY_AREAS=[
+  {id:'newton',emoji:'🍎',name:'Leyes de Newton',desc:'Dominas las 3 leyes de Newton.',req:5,title:'Newtoniano'},
+  {id:'gravedad',emoji:'🌍',name:'Gravedad',desc:'Entiendes la fuerza de atracción.',req:3,title:'Gravitólogo'},
+  {id:'gravitacion',emoji:'🪐',name:'Gravitación Universal',desc:'Dominas la ley de gravitación.',req:4,title:'Astrofísico'},
+  {id:'peso',emoji:'⚖️',name:'Masa y Peso',desc:'Distingues masa de peso perfectamente.',req:5,title:'Metrológico'},
+  {id:'hooke',emoji:'🔧',name:'Ley de Hooke',desc:'Dominas muelles y constante elástica.',req:4,title:'Elástico Pro'},
+  {id:'formulas',emoji:'📐',name:'Fórmulas',desc:'Aplicas todas las fórmulas de la unidad.',req:3,title:'Calculista'},
+];
+const ACHIEVEMENTS=[
+  {id:'first_correct',emoji:'✨',name:'¡Primera respuesta!',desc:'Acierta tu primera pregunta.',check:s=>s.totalCorrect>=1,title:'Debutante'},
+  {id:'streak_5',emoji:'🔥',name:'Racha de fuego',desc:'Consigue una racha de 5.',check:s=>s.bestStreak>=5,title:'Tenaz'},
+  {id:'streak_10',emoji:'⚡',name:'Imparable',desc:'Consigue una racha de 10.',check:s=>s.bestStreak>=10,title:'Imparable'},
+  {id:'coins_500',emoji:'💰',name:'Ahorrador',desc:'Acumula 500 monedas en total.',check:s=>s.totalCoins>=500,title:'Economista'},
+  {id:'correct_50',emoji:'🎯',name:'Precisión',desc:'Acierta 50 preguntas.',check:s=>s.totalCorrect>=50,title:'Certero'},
+  {id:'level_5',emoji:'⭐',name:'Nivel 5',desc:'Alcanza el nivel 5.',check:s=>s.level>=5,title:'Prometedor'},
+  {id:'level_10',emoji:'🌟',name:'Nivel 10',desc:'Alcanza el nivel 10.',check:s=>s.level>=10,title:'Brillante'},
+  {id:'tests_5',emoji:'📚',name:'Estudioso',desc:'Completa 5 rondas.',check:s=>s.testsCompleted>=5,title:'Aplicado'},
+  {id:'all_mastery',emoji:'👑',name:'Maestro completo',desc:'Desbloquea todas las maestrías.',check:s=>MASTERY_AREAS.every(m=>s.masteryCorrect[m.id]>=m.req),title:'Maestro Absoluto'},
+  {id:'skip_used',emoji:'⏭️',name:'Estratega',desc:'Usa una pregunta saltada.',check:s=>(s.skipsUsed||0)>=1,title:'Estratega'},
+  {id:'prestige_1',emoji:'🌌',name:'Renacimiento',desc:'Haz tu primer prestigio.',check:s=>(s.prestigeCount||0)>=1,title:'Renacido'},
+  {id:'prestige_3',emoji:'💫',name:'Triple Presencia',desc:'Haz 3 prestigios.',check:s=>(s.prestigeCount||0)>=3,title:'Trinitario'},
+  {id:'prestige_5',emoji:'🔮',name:'Leyenda',desc:'Haz 5 prestigios.',check:s=>(s.prestigeCount||0)>=5,title:'Leyenda de Fuerzas'},
+];
+
+const PRESTIGE_TITLES=[
+  {count:1, title:'Renacido', color:'#c084fc', desc:'Primera ascensión'},
+  {count:2, title:'Astral',   color:'#e879f9', desc:'La fuerza te trasciende'},
+  {count:3, title:'Cuántico', color:'#a855f7', desc:'Más allá del espacio'},
+  {count:4, title:'Cósmico',  color:'#d946ef', desc:'Tejido en el universo'},
+  {count:5, title:'Divino',   color:'#f0abfc', desc:'La física te obedece'},
+  {count:6, title:'Eterno',   color:'#f9a8d4', desc:'Sin principio ni fin'},
+  {count:7, title:'Absoluto', color:'#c026d3', desc:'La fuerza misma'},
+  {count:8, title:'Singular', color:'#fdf4ff', desc:'Singularidad total'},
+];
+
+// ═══════════════════════════════════════
+// ESTADO
+// ═══════════════════════════════════════
+function defaultState(){return{
+  playerName:'',coins:0,streak:0,bestStreak:0,
+  totalAnswered:0,totalCorrect:0,totalCoins:0,
+  level:1,xp:0,xpTotal:0,
+  inventory:{shield:0,skip:0,hint:0},
+  ownedEmojis:['e_atom'],activeEmoji:'e_atom',
+  unlockedTitles:['Novato'],activeTitle:'Novato',
+  masteryCorrect:{newton:0,gravedad:0,gravitacion:0,peso:0,hooke:0,formulas:0},
+  unlockedMasteries:[],unlockedAchievements:[],
+  testsCompleted:0,xpBoostEnd:0,coinsBoostEnd:0,skipsUsed:0,
+  prestigeCount:0,prestigeHistory:[],prestigeTitles:[],
+  prestigeBonusCoins:0, // bonus % extra monedas por prestigio
+};}
+// Requisito: nivel 20 para el primer prestigio, luego cada vez +5
+function prestigeRequiredLevel(){return 20+(S.prestigeCount*5);} // +5 cada prestigio
+function prestigeCoinsBonus(){return S.prestigeCount*10;} // +10% por prestigio
+function loadState(){try{const s=localStorage.getItem('fyq_fuerzas_v1');return s?{...defaultState(),...JSON.parse(s)}:defaultState();}catch(e){return defaultState();}}
+function saveState(){localStorage.setItem('fyq_fuerzas_v1',JSON.stringify(S));}
+function resetState(){S=defaultState();saveState();location.reload();}
+let S=loadState();
+
+// ═══════════════════════════════════════
+// NOMBRE
+// ═══════════════════════════════════════
+function confirmName(){
+  const val=document.getElementById('playerNameInput').value.trim();
+  if(!val){showToast('❌ Escribe tu nombre');return;}
+  S.playerName=val;saveState();
+  document.getElementById('nameScreen').style.display='none';
+  document.getElementById('mainWrap').style.display='block';
+  updateHeader();renderShop();renderMastery();renderAch();renderStats();renderPerfil();renderParticles();
+}
+
+// ═══════════════════════════════════════
+// HEADER / UI
+// ═══════════════════════════════════════
+function updateHeader(){
+  const emoji=EMOJI_ITEMS.find(e=>e.id===S.activeEmoji);
+  document.getElementById('homeHeader').innerHTML=`<span>${emoji?emoji.emoji:'⚛️'}</span> ${S.playerName} · <strong style="color:var(--accent-light)">${S.activeTitle}</strong>`;
+  document.getElementById('hCoins').textContent=S.coins;
+  document.getElementById('hStreak').textContent=S.streak;
+  document.getElementById('hLevel').textContent='Nv.'+S.level;
+}
+function bumpChip(id){const c=document.getElementById(id);if(c){c.classList.remove('bump');void c.offsetWidth;c.classList.add('bump');}}
+
+function showTab(id,btn){
+  document.querySelectorAll('.sec').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ═══════════════════════════════════════
+// SCREENS
+// ═══════════════════════════════════════
+function setScreen(s){
+  ['screen-home','screen-quiz','screen-result'].forEach(id=>document.getElementById(id).classList.remove('active'));
+  document.getElementById('screen-'+s).classList.add('active');
+  const el=document.getElementById('screen-'+s);
+  el.querySelectorAll('.anim-slide,.anim-scale,.anim-fade').forEach(c=>{c.style.animation='none';c.offsetHeight;c.style.animation='';});
+}
+
+// ═══════════════════════════════════════
+// GAME STATE
+// ═══════════════════════════════════════
+let mode=null,questions=[],current=0,score=0,answered=false,answers=[],matchSet=0,matchState={};
+let shieldActive=false,hintUsed=false;
+
+function shuffle(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+function goHome(){
+  mode=null;questions=[];current=0;score=0;answered=false;answers=[];matchSet=0;matchState={};
+  setScreen('home');updateHeader();renderStats();
+}
+
+function startMode(m){
+  mode=m;current=0;score=0;answered=false;answers=[];matchSet=0;matchState={};
+  shieldActive=false;hintUsed=false;
+  if(m==='test') questions=shuffle([...TEST_QS]);
+  else if(m==='fill') questions=shuffle([...FILL_QS]);
+  else if(m==='match'){questions=MATCH_SETS;matchSet=0;matchState={selected:null,matched:[]};}
+  else if(m==='tf') questions=shuffle([...TF_QS]);
+  renderQuestion();
+  setScreen('quiz');
+}
+
+function repeatMode(){startMode(mode);}
+
+// ═══════════════════════════════════════
+// RENDER QUESTION
+// ═══════════════════════════════════════
+function renderQuestion(){
+  const isPractica=(mode==='fill'||mode==='match'||mode==='tf');
+  const modeNames={test:'TEST',fill:'COMPLETA',match:'RELACIONA',tf:'VERDADERO / FALSO'};
+  document.getElementById('mode-label').textContent=modeNames[mode]||mode.toUpperCase();
+  document.getElementById('qCoins').textContent=S.coins;
+  document.getElementById('qStreak').textContent=S.streak;
+
+  const tot=mode==='match'?MATCH_SETS.length:questions.length;
+  const cur=mode==='match'?matchSet:current;
+  document.getElementById('q-counter').textContent=`${cur+1} / ${tot}`;
+  document.getElementById('progress-fill').style.width=`${(cur/tot)*100}%`;
+  document.getElementById('score-label').textContent=score;
+
+  const accentTL=document.getElementById('accent-tl');
+  const accentBR=document.getElementById('accent-br');
+  accentTL.className='q-accent-tl'+(isPractica?' teal':'');
+  accentBR.className='q-accent-br'+(isPractica?' teal':'');
+  document.getElementById('q-label').className='q-label'+(isPractica?' teal':'');
+
+  // powerup bar
+  renderPowerupBar();
+
+  // reset feedback
+  const exp=document.getElementById('explanation');
+  exp.className='explanation';
+  document.getElementById('btn-next').className='btn-next';
+  document.getElementById('calc-badge').style.display='none';
+  answered=false;
+
+  if(mode==='test') renderTestQ();
+  else if(mode==='fill') renderFillQ();
+  else if(mode==='match') renderMatchQ();
+  else if(mode==='tf') renderTFQ();
+
+  const qc=document.getElementById('question-card');
+  qc.style.animation='none';qc.offsetHeight;
+  qc.style.animation='slideIn .4s cubic-bezier(.16,1,.3,1) both';
+}
+
+function renderTestQ(){
+  const q=questions[current];
+  document.getElementById('q-label').textContent=`PREGUNTA ${current+1}`;
+  document.getElementById('q-text').textContent=q.q;
+  const container=document.createElement('div');
+  container.className='options';
+  const letters=['A','B','C','D'];
+  q.opts.forEach((opt,i)=>{
+    const btn=document.createElement('button');
+    btn.className='opt';btn.style.animationDelay=`${i*0.06}s`;
+    btn.innerHTML=`<span class="opt-letter">${letters[i]}</span><span>${opt}</span>`;
+    btn.onclick=()=>selectTestOpt(i);
+    container.appendChild(btn);
+  });
+  document.getElementById('options-area').innerHTML='';
+  document.getElementById('options-area').appendChild(container);
+}
+
+function selectTestOpt(i){
+  if(answered)return;
+  answered=true;
+  const q=questions[current];
+  const ok=i===q.a;
+  if(ok)score++;
+  answers.push({q:q.q,correct:ok,area:q.area});
+  if(ok){giveReward(q.area);} else {applyWrong();}
+  const opts=document.querySelectorAll('.opt');
+  opts.forEach((btn,idx)=>{
+    btn.disabled=true;
+    if(idx===q.a) btn.classList.add('correct');
+    else if(idx===i) btn.classList.add('wrong');
+  });
+  showExp(ok,q.exp);
+  document.getElementById('btn-next').className='btn-next show';
+  document.getElementById('btn-next').textContent=current+1>=questions.length?'Ver resultado ✓':'Siguiente →';
+  updateHeader();bumpChip('chipCoins');bumpChip('chipStreak');
+}
+
+function renderFillQ(){
+  const q=questions[current];
+  document.getElementById('q-label').textContent=`COMPLETA ${current+1}`;
+  const parts=q.q.split('___');
+  const qarea=document.getElementById('options-area');
+  qarea.innerHTML='';
+  const card=document.createElement('div');
+  card.innerHTML=`<p class="garamond" style="font-size:1.05rem;line-height:1.7;margin-bottom:1rem;color:var(--text)">${parts[0]}<strong style="color:var(--teal)">_____</strong>${parts[1]||''}</p>`;
+  const inp=document.createElement('input');
+  inp.type='text';inp.className='fill-input';inp.placeholder='Tu respuesta...';inp.id='fillInp';inp.autocomplete='off';
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter')checkFill();});
+  card.appendChild(inp);
+  const btn=document.createElement('button');
+  btn.className='btn-check';btn.textContent='COMPROBAR';btn.onclick=checkFill;
+  card.appendChild(btn);
+  qarea.appendChild(card);
+  document.getElementById('q-text').textContent='';
+  document.getElementById('q-label').textContent=`COMPLETA ${current+1}`;
+  setTimeout(()=>inp.focus(),100);
+}
+
+function checkFill(){
+  if(answered)return;
+  const q=questions[current];
+  const inp=document.getElementById('fillInp');
+  const val=inp.value.trim().toLowerCase();
+  const correct=[q.a,...(q.alt||[])].map(s=>s.toLowerCase());
+  const ok=correct.includes(val);
+  answered=true;
+  inp.classList.add(ok?'correct':'wrong');
+  inp.disabled=true;
+  if(ok){score++;answers.push({q:q.q,correct:true,area:'formulas'});giveReward('formulas');}
+  else{answers.push({q:q.q,correct:false,area:'formulas'});applyWrong();}
+  showExp(ok,`Respuesta correcta: "${q.a}"`);
+  document.getElementById('btn-next').className='btn-next show';
+  document.getElementById('btn-next').textContent=current+1>=questions.length?'Ver resultado ✓':'Siguiente →';
+  updateHeader();bumpChip('chipCoins');
+}
+
+function renderMatchQ(){
+  const set=MATCH_SETS[matchSet];
+  document.getElementById('q-text').textContent=set.title;
+  document.getElementById('q-label').textContent=`RELACIONA ${matchSet+1}`;
+  matchState={selected:null,matched:[],pairs:shuffle([...set.pairs]),defs:shuffle([...set.pairs])};
+  buildMatchGrid();
+}
+
+function buildMatchGrid(){
+  const qarea=document.getElementById('options-area');
+  qarea.innerHTML='';
+  const grid=document.createElement('div');grid.className='match-grid';
+  const colT=document.createElement('div');colT.className='match-col';colT.id='matchTerms';
+  const colD=document.createElement('div');colD.className='match-col';colD.id='matchDefs';
+  matchState.pairs.forEach((p,i)=>{
+    const el=document.createElement('div');el.className='match-item';el.dataset.idx=i;el.dataset.type='term';el.textContent=p.term;
+    el.onclick=()=>clickMatch(el,'term',i);colT.appendChild(el);
+  });
+  matchState.defs.forEach((p,i)=>{
+    const el=document.createElement('div');el.className='match-item';el.dataset.idx=i;el.dataset.type='def';el.textContent=p.def;
+    el.onclick=()=>clickMatch(el,'def',i);colD.appendChild(el);
+  });
+  grid.appendChild(colT);grid.appendChild(colD);qarea.appendChild(grid);
+}
+
+function clickMatch(el,type,idx){
+  if(matchState.matched.includes(el))return;
+  if(!matchState.selected){
+    matchState.selected={el,type,idx};el.classList.add('selected');return;
+  }
+  const prev=matchState.selected;
+  if(prev.type===type){prev.el.classList.remove('selected');matchState.selected={el,type,idx};el.classList.add('selected');return;}
+  // check match
+  const termItem=type==='term'?matchState.pairs[idx]:matchState.pairs[prev.idx];
+  const defItem=type==='def'?matchState.defs[idx]:matchState.defs[prev.idx];
+  const ok=termItem.term===defItem.term; // same original pair
+  prev.el.classList.remove('selected');
+  if(ok){
+    el.classList.add('matched');prev.el.classList.add('matched');
+    matchState.matched.push(el,prev.el);score++;
+    const set=MATCH_SETS[matchSet];giveReward(set.area);
+    if(matchState.matched.length>=matchState.pairs.length*2){
+      setTimeout(()=>{
+        matchSet++;
+        if(matchSet>=MATCH_SETS.length){answers.push({q:'Relacionar: '+MATCH_SETS.map(s=>s.title).join(', '),correct:true,area:'formulas'});showResult();}
+        else{renderQuestion();}
+      },600);
+      return;
+    }
+  } else {
+    el.classList.add('error');prev.el.classList.add('error');
+    applyWrong();
+    setTimeout(()=>{el.classList.remove('error');prev.el.classList.remove('error');},500);
+  }
+  matchState.selected=null;
+  updateHeader();bumpChip('chipCoins');
+}
+
+function renderTFQ(){
+  const q=questions[current];
+  document.getElementById('q-label').textContent=`V/F ${current+1}`;
+  document.getElementById('q-text').textContent=q.q;
+  const qarea=document.getElementById('options-area');
+  qarea.innerHTML='';
+  const row=document.createElement('div');row.className='tf-row';
+  ['✓ Verdadero','✗ Falso'].forEach((lbl,i)=>{
+    const btn=document.createElement('button');
+    btn.className='tf-btn';btn.textContent=lbl;
+    const val=(i===0);
+    btn.onclick=()=>selectTF(val,btn);
+    row.appendChild(btn);
+  });
+  qarea.appendChild(row);
+}
+
+function selectTF(val,btn){
+  if(answered)return;answered=true;
+  const q=questions[current];
+  const ok=(val===q.a);
+  if(ok){score++;answers.push({q:q.q,correct:true,area:q.area});giveReward(q.area);}
+  else{answers.push({q:q.q,correct:false,area:q.area});applyWrong();}
+  document.querySelectorAll('.tf-btn').forEach(b=>{b.disabled=true;if(b===btn)b.classList.add(ok?'correct':'wrong');});
+  showExp(ok,q.exp);
+  document.getElementById('btn-next').className='btn-next show';
+  document.getElementById('btn-next').textContent=current+1>=questions.length?'Ver resultado ✓':'Siguiente →';
+  updateHeader();bumpChip('chipCoins');bumpChip('chipStreak');
+}
+
+function showExp(ok,text){
+  const exp=document.getElementById('explanation');
+  exp.className='explanation show '+(ok?'ok':'bad');
+  const lbl=document.getElementById('exp-label');
+  lbl.className='exp-label '+(ok?'ok':'bad');
+  lbl.textContent=ok?'✓ CORRECTO':'✗ INCORRECTO';
+  document.getElementById('exp-text').textContent=text;
+}
+
+// ═══════════════════════════════════════
+// NEXT QUESTION
+// ═══════════════════════════════════════
+function nextQuestion(){
+  if(mode==='match')return;
+  current++;
+  if(current>=questions.length){showResult();}
+  else{renderQuestion();}
+}
+
+// ═══════════════════════════════════════
+// REWARDS & PENALTIES
+// ═══════════════════════════════════════
+function xpForLevel(lv){return 100+(lv-1)*25;}
+function giveReward(area){
+  const coinsBoost=Date.now()<S.coinsBoostEnd?2:1;
+  const xpBoost=Date.now()<S.xpBoostEnd?2:1;
+  const prestigeBonus=1+(prestigeCoinsBonus()/100);
+  const coins=Math.floor((5+S.streak*2)*coinsBoost*prestigeBonus);
+  const xp=(10+S.streak)*xpBoost;
+  S.coins+=coins;S.totalCoins+=coins;S.streak++;
+  if(S.streak>S.bestStreak)S.bestStreak=S.streak;
+  S.totalAnswered++;S.totalCorrect++;
+  S.masteryCorrect[area]=(S.masteryCorrect[area]||0)+1;
+  addXP(xp);checkMastery();checkAchievements();saveState();
+  floatPts('+'+coins+'🪙');
+}
+
+function applyWrong(){
+  if(shieldActive){shieldActive=false;showToast('🛡️ ¡Racha protegida!');return;}
+  S.streak=0;S.totalAnswered++;saveState();
+}
+
+function addXP(xp){
+  S.xp+=xp;S.xpTotal+=xp;
+  const needed=xpForLevel(S.level);
+  if(S.xp>=needed){S.xp-=needed;S.level++;
+    const t=LEVEL_TITLES.filter(lt=>lt.level<=S.level).pop();
+    if(t&&!S.unlockedTitles.includes(t.title)){S.unlockedTitles.push(t.title);S.activeTitle=t.title;}
+    showToast('🎉 ¡Subiste al nivel '+S.level+'!');confetti();}
+}
+
+function checkMastery(){
+  MASTERY_AREAS.forEach(m=>{
+    if(!S.unlockedMasteries.includes(m.id)&&(S.masteryCorrect[m.id]||0)>=m.req){
+      S.unlockedMasteries.push(m.id);
+      showToast('🎓 Maestría desbloqueada: '+m.name);
+    }
+  });
+}
+
+function checkAchievements(){
+  ACHIEVEMENTS.forEach(a=>{
+    if(!S.unlockedAchievements.includes(a.id)&&a.check(S)){
+      S.unlockedAchievements.push(a.id);
+      showToast('🏆 Logro: '+a.name);
+    }
+  });
+}
+
+// ═══════════════════════════════════════
+// POWERUPS
+// ═══════════════════════════════════════
+function renderPowerupBar(){
+  const bar=document.getElementById('powerupBar');
+  bar.innerHTML='';
+  const items=[
+    {key:'shield',emoji:'🛡️',label:`Escudo (${S.inventory.shield})`,cls:'shield-btn'},
+    {key:'skip',emoji:'⏭️',label:`Saltar (${S.inventory.skip})`,cls:'skip-btn'},
+    {key:'hint',emoji:'💡',label:`Pista (${S.inventory.hint})`,cls:'hint-btn'},
+  ];
+  items.forEach(item=>{
+    const btn=document.createElement('button');
+    btn.className='pup-btn '+item.cls;
+    btn.textContent=`${item.emoji} ${item.label}`;
+    btn.disabled=S.inventory[item.key]<=0||(answered&&item.key!=='hint');
+    btn.onclick=()=>usePowerup(item.key);
+    bar.appendChild(btn);
+  });
+}
+
+function usePowerup(key){
+  if(S.inventory[key]<=0)return;
+  if(key==='shield'){shieldActive=true;S.inventory.shield--;showToast('🛡️ Escudo activado');}
+  else if(key==='skip'){
+    if(mode!=='match'){S.inventory.skip--;S.skipsUsed++;saveState();current++;
+      if(current>=questions.length)showResult();else renderQuestion();return;}
+  } else if(key==='hint'){
+    if(mode==='test'&&!answered){
+      const q=questions[current];
+      // eliminate one wrong
+      const opts=document.querySelectorAll('.opt');
+      const wrongs=Array.from(opts).map((o,i)=>i).filter(i=>i!==q.a);
+      const toHide=wrongs[Math.floor(Math.random()*wrongs.length)];
+      opts[toHide].style.opacity='.2';opts[toHide].disabled=true;
+      S.inventory.hint--;showToast('💡 Pista: una opción eliminada');}
+    else if(mode==='tf'){showToast('💡 Pista no disponible en V/F');}
+  }
+  saveState();renderPowerupBar();
+}
+
+// ═══════════════════════════════════════
+// RESULT
+// ═══════════════════════════════════════
+function showResult(){
+  S.testsCompleted++;checkAchievements();saveState();
+  const tot=mode==='match'?MATCH_SETS.reduce((a,s)=>a+s.pairs.length,0):questions.length;
+  const pct=Math.round((score/tot)*100);
+  let grade,label,color,bg,shadow;
+  if(pct>=90){grade='A';label='Sobresaliente';color='#10b981';bg='rgba(16,185,129,.08)';shadow='rgba(16,185,129,.3)';}
+  else if(pct>=70){grade='B';label='Notable';color='#0ea5e9';bg='rgba(14,165,233,.08)';shadow='rgba(14,165,233,.3)';}
+  else if(pct>=50){grade='C';label='Aprobado';color='#f59e0b';bg='rgba(245,158,11,.08)';shadow='rgba(245,158,11,.3)';}
+  else{grade='D';label='A seguir practicando';color='#ef4444';bg='rgba(239,68,68,.08)';shadow='rgba(239,68,68,.3)';}
+  const ring=document.getElementById('score-ring');
+  ring.style.border=`2px solid ${color}`;ring.style.background=bg;ring.style.boxShadow=`0 0 40px ${shadow}`;
+  document.getElementById('result-grade').textContent=grade;
+  document.getElementById('result-grade').style.color=color;
+  document.getElementById('result-frac').textContent=`${score}/${tot}`;
+  const rl=document.getElementById('result-label');
+  rl.textContent=label;rl.style.color=color;
+  document.getElementById('result-sub').innerHTML=`Has acertado <strong>${score}</strong> de <strong>${tot}</strong> &nbsp;·&nbsp; <strong style="color:${color}">${pct}%</strong>`;
+  const list=document.getElementById('review-list');
+  list.innerHTML='';
+  answers.forEach(a=>{
+    const item=document.createElement('div');
+    item.className='review-item '+(a.correct?'ok':'bad');
+    item.innerHTML=`<div class="review-dot ${a.correct?'ok':'bad'}">${a.correct?'✓':'✗'}</div><span class="garamond">${a.q}</span>`;
+    list.appendChild(item);
+  });
+  const errors=answers.filter(a=>!a.correct);
+  const errArea=document.getElementById('errorsArea');
+  if(errors.length>0){
+    errArea.innerHTML=`<div class="error-summary"><h4>Repasar estos conceptos</h4>${errors.map(e=>`<div class="err-item"><div class="err-q">${e.q}</div></div>`).join('')}</div>`;
+  } else errArea.innerHTML='';
+  if(pct>=90)confetti();
+  setScreen('result');updateHeader();renderStats();
+}
+
+// ═══════════════════════════════════════
+// PRESTIGE & PROFILE
+// ═══════════════════════════════════════
+function doPrestige(){
+  const reqLv=prestigeRequiredLevel();
+  if(S.level<reqLv){showToast('❌ Necesitas nivel '+reqLv);return;}
+  if(!confirm(`¿Hacer Prestigio ${S.prestigeCount+1}?\n\nPerderás: nivel, XP y monedas actuales.\nGanarás: título especial, +${10}% monedas permanente, +${S.prestigeCount+1} escudos y pociones.`))return;
+
+  S.prestigeCount++;
+  const pt=PRESTIGE_TITLES.find(p=>p.count===S.prestigeCount)||PRESTIGE_TITLES[PRESTIGE_TITLES.length-1];
+
+  // register history entry
+  S.prestigeHistory=S.prestigeHistory||[];
+  S.prestigeHistory.push({num:S.prestigeCount,title:pt.title,level:S.level,date:new Date().toLocaleDateString('es-ES')});
+
+  // unlock prestige title
+  S.prestigeTitles=S.prestigeTitles||[];
+  if(!S.prestigeTitles.includes(pt.title)) S.prestigeTitles.push(pt.title);
+  if(!S.unlockedTitles.includes(pt.title)) S.unlockedTitles.push(pt.title);
+  S.activeTitle=pt.title;
+
+  // bonus items
+  S.inventory.shield+=(S.prestigeCount);
+  S.inventory.skip+=Math.ceil(S.prestigeCount/2);
+  S.inventory.hint+=S.prestigeCount;
+
+  // unlock prestige avatar if not owned
+  if(S.prestigeCount>=1&&!S.ownedEmojis.includes('e_prestige1')) S.ownedEmojis.push('e_prestige1');
+  if(S.prestigeCount>=3&&!S.ownedEmojis.includes('e_prestige3')) S.ownedEmojis.push('e_prestige3');
+
+  // RESET progress but keep persistent stuff
+  S.level=1; S.xp=0;
+  S.streak=0;
+  S.coins=500*(S.prestigeCount); // starter coins scale with prestige
+  S.masteryCorrect={newton:0,gravedad:0,gravitacion:0,peso:0,hooke:0,formulas:0};
+  S.unlockedMasteries=[];
+
+  checkAchievements();
+  saveState();
+  confetti();
+  showToast('✦ ¡Prestigio '+S.prestigeCount+'! Ahora eres '+pt.title);
+  updateHeader();renderPerfil();renderShop();renderMastery();renderAch();renderStats();
+}
+
+function renderPerfil(){
+  const emoji=EMOJI_ITEMS.concat([
+    {id:'e_prestige1',emoji:'🔮',name:'Orbe Místico'},
+    {id:'e_prestige3',emoji:'🌌',name:'Cosmos'},
+  ]).find(e=>e.id===S.activeEmoji);
+  const avatarEl=document.getElementById('profileAvatar');
+  avatarEl.textContent=emoji?emoji.emoji:'⚛️';
+  avatarEl.className='profile-avatar'+(S.prestigeCount>0?' prestige-border'+(S.prestigeCount>=3?' prestige-aura':''):'');
+
+  document.getElementById('profileName').textContent=S.playerName;
+
+  // Title row
+  const titleRow=document.getElementById('profileTitleRow');
+  titleRow.innerHTML='';
+  const isPrestigeTitle=S.prestigeTitles&&S.prestigeTitles.includes(S.activeTitle);
+  const tb=document.createElement('div');
+  tb.className='profile-title-badge'+(isPrestigeTitle?' prestige-badge-inline':'');
+  tb.textContent=S.activeTitle;
+  titleRow.appendChild(tb);
+  if(S.prestigeCount>0){
+    const pb=document.createElement('div');
+    pb.className='prestige-badge';
+    pb.textContent='✦ Prestigio '+S.prestigeCount;
+    titleRow.appendChild(pb);
+  }
+
+  // Stats row
+  document.getElementById('pStatLevel').textContent=S.level;
+  document.getElementById('pStatPrestige').textContent=S.prestigeCount;
+  document.getElementById('pStatCorrect').textContent=S.totalCorrect;
+  document.getElementById('pStatStreak').textContent=S.bestStreak;
+
+  // Prestige ring
+  document.getElementById('prestigeRing').textContent=S.prestigeCount;
+  const curPT=PRESTIGE_TITLES.find(p=>p.count===S.prestigeCount);
+  const nextPT=PRESTIGE_TITLES.find(p=>p.count===S.prestigeCount+1);
+  document.getElementById('prestigeTitleLabel').textContent=curPT?curPT.title:'Sin prestigio';
+
+  const reqLv=prestigeRequiredLevel();
+  const canPrestige=S.level>=reqLv;
+  const bonus=prestigeCoinsBonus();
+  const nextBonus=bonus+10;
+  document.getElementById('prestigeReqText').innerHTML=
+    `<strong>Requisito:</strong> Nivel ${reqLv} (estás en ${S.level})<br>`+
+    `<strong>Bonus actual:</strong> +${bonus}% monedas por respuesta<br>`+
+    (nextPT?`<strong>Próximo título:</strong> ${nextPT.title}`:``);
+
+  const rewards=[
+    `🛡️ +${S.prestigeCount+1} escudo${S.prestigeCount+1>1?'s':''}`,
+    `⏭️ +${Math.ceil((S.prestigeCount+1)/2)} saltar pregunta`,
+    `💡 +${S.prestigeCount+1} pista${S.prestigeCount+1>1?'s':''}`,
+    `🪙 +${nextBonus}% monedas permanente`,
+    `🏷️ Título "${nextPT?nextPT.title:'Legendario'}"`,
+    `🪙 ${500*(S.prestigeCount+1)} monedas de inicio`,
+  ];
+  const rl=document.getElementById('prestigeRewardList');
+  rl.innerHTML=rewards.map(r=>`<div class="prestige-reward-item"><span>✦</span>${r}</div>`).join('');
+
+  document.getElementById('btnPrestige').disabled=!canPrestige;
+  document.getElementById('btnPrestige').textContent=canPrestige?'✦ HACER PRESTIGIO (Nivel '+reqLv+' ✓)':'✦ PRESTIGIO (Necesitas nivel '+reqLv+')';
+
+  // History
+  const hist=S.prestigeHistory||[];
+  const histSection=document.getElementById('prestigeHistory');
+  if(hist.length>0){
+    histSection.style.display='block';
+    document.getElementById('prestigeHistoryList').innerHTML=hist.map(h=>
+      `<div class="prestige-entry"><div class="pe-num">${h.num}</div><div><strong style="color:var(--text)">${h.title}</strong> · desde nivel ${h.level} · ${h.date}</div></div>`
+    ).join('');
+  } else {
+    histSection.style.display='none';
+  }
+
+  // Title chips
+  const chips=document.getElementById('titleChips');chips.innerHTML='';
+  S.unlockedTitles.forEach(t=>{
+    const isPrestige=S.prestigeTitles&&S.prestigeTitles.includes(t);
+    const isActive=S.activeTitle===t;
+    const chip=document.createElement('div');
+    chip.className='title-chip'+(isPrestige?' prestige-title-chip':'')+(isActive?' active-title-chip':'');
+    chip.textContent=t;
+    chip.onclick=()=>{S.activeTitle=t;saveState();updateHeader();renderPerfil();};
+    chips.appendChild(chip);
+  });
+}
+
+// ═══════════════════════════════════════
+// SHOP
+// ═══════════════════════════════════════
+function renderShop(){
+  document.getElementById('shopCoinsLabel').textContent='🪙 '+S.coins;
+  renderShopSection('shopStreak',STREAK_ITEMS,'streak');
+  renderShopSection('shopPower',POWER_ITEMS,'power');
+  renderShopSection('shopEmoji',EMOJI_ITEMS,'emoji');
+}
+
+function renderShopSection(id,items,type){
+  const el=document.getElementById(id);el.innerHTML='';
+  items.forEach(item=>{
+    const div=document.createElement('div');
+    const isOwned=type==='emoji'&&S.ownedEmojis.includes(item.id);
+    const isActive=type==='emoji'&&S.activeEmoji===item.id;
+    div.className='shop-item'+(isActive?' active-item':isOwned?' owned':item.price>S.coins?' locked':'');
+    div.innerHTML=`<span class="shop-emoji">${item.emoji}</span><div class="shop-name">${item.name}</div><div class="shop-desc">${item.desc}</div>
+      <div class="shop-price ${isActive?'active-lbl':isOwned?'owned-lbl':''}">${isActive?'✓ Activo':isOwned?'✓ Tuyo':'🪙 '+item.price}</div>`;
+    div.onclick=()=>buyItem(item,type);
+    el.appendChild(div);
+  });
+}
+
+function buyItem(item,type){
+  if(type==='emoji'){
+    if(S.ownedEmojis.includes(item.id)){S.activeEmoji=item.id;saveState();renderShop();updateHeader();showToast('✓ Avatar cambiado');return;}
+    if(S.coins<item.price){showToast('❌ Monedas insuficientes');return;}
+    S.coins-=item.price;S.ownedEmojis.push(item.id);S.activeEmoji=item.id;
+    saveState();renderShop();updateHeader();showToast('✨ Avatar desbloqueado');return;
+  }
+  if(S.coins<item.price){showToast('❌ Monedas insuficientes');return;}
+  S.coins-=item.price;
+  if(item.type==='shield'||item.type==='skip'||item.type==='hint'){S.inventory[item.type]++;}
+  else if(item.type==='coins_boost'){S.coinsBoostEnd=Date.now()+item.duration*1000;showToast('🪙 Lluvia de monedas activada!');}
+  else if(item.type==='xp_boost'){S.xpBoostEnd=Date.now()+item.duration*1000;showToast('⚡ Impulso XP activado!');}
+  saveState();renderShop();updateHeader();showToast('✓ Compra realizada');
+}
+
+// ═══════════════════════════════════════
+// MASTERY & ACHIEVEMENTS
+// ═══════════════════════════════════════
+function renderMastery(){
+  const grid=document.getElementById('masteryGrid');grid.innerHTML='';
+  MASTERY_AREAS.forEach(m=>{
+    const unlocked=S.unlockedMasteries.includes(m.id);
+    const progress=Math.min(S.masteryCorrect[m.id]||0,m.req);
+    const div=document.createElement('div');div.className='mastery-card'+(unlocked?' unlocked':'');
+    div.innerHTML=`<div class="mastery-top"><span class="mastery-emoji">${m.emoji}</span><span class="mastery-name">${m.name}</span></div>
+      <div class="mastery-bar-wrap"><div class="mastery-bar-fill" style="width:${(progress/m.req)*100}%"></div></div>
+      <div class="mastery-txt">${progress}/${m.req} correctas${unlocked?' · ✓ '+m.title:''}</div>`;
+    grid.appendChild(div);
+  });
+}
+
+function renderAch(){
+  const grid=document.getElementById('achGrid');grid.innerHTML='';
+  ACHIEVEMENTS.forEach(a=>{
+    const unlocked=S.unlockedAchievements.includes(a.id);
+    const div=document.createElement('div');div.className='ach-card'+(unlocked?' unlocked':'');
+    div.innerHTML=`<div class="ach-top"><span class="ach-emoji">${a.emoji}</span><span class="ach-name">${a.name}</span></div><div class="ach-desc">${a.desc}</div>`;
+    grid.appendChild(div);
+  });
+}
+
+function renderStats(){
+  document.getElementById('statLevel').textContent=S.level;
+  document.getElementById('statXP').textContent=S.xp+' / '+xpForLevel(S.level)+' XP';
+  document.getElementById('lvlFill').style.width=(S.xp/xpForLevel(S.level)*100)+'%';
+  document.getElementById('stAnswered').textContent=S.totalAnswered;
+  document.getElementById('stCorrect').textContent=S.totalCorrect;
+  document.getElementById('stCoins').textContent=S.totalCoins;
+  document.getElementById('stBest').textContent=S.bestStreak;
+  document.getElementById('stTest').textContent=S.testsCompleted;
+  document.getElementById('stXPTotal').textContent=S.xpTotal;
+}
+
+// ═══════════════════════════════════════
+// TEORÍA
+// ═══════════════════════════════════════
+const THEORY_DATA=[
+  {num:'01',title:'Leyes de Newton',color:'var(--accent-light)',html:`
+    <div class="sec-t"><div class="sec-title-t">1ª Ley: Ley de la Inercia</div>
+    <div class="def-t">Un cuerpo <strong>en reposo se queda en reposo</strong> y un cuerpo <strong>en movimiento sigue en MRU</strong> a menos que una fuerza externa actúe sobre él.</div>
+    <div class="def-t">📌 <strong>Ejemplo:</strong> Si vas en patinete y no frenas, sigues hacia adelante. Sin rozamiento, no pararías nunca.</div></div>
+    <div class="sec-t"><div class="sec-title-t">2ª Ley: F = m · a</div>
+    <div class="def-t">La aceleración de un objeto es <strong>directamente proporcional a la fuerza neta</strong> e <strong>inversamente proporcional a su masa</strong>.</div>
+    <div class="formula-t">F = m · a</div>
+    <ul class="clean-t"><li><strong>F</strong> = Fuerza neta (N)</li><li><strong>m</strong> = Masa (kg)</li><li><strong>a</strong> = Aceleración (m/s²)</li></ul>
+    <div class="def-t">📌 Empujar un carro vacío (poca masa) cuesta menos que empujarlo lleno (mucha masa).</div></div>
+    <div class="sec-t"><div class="sec-title-t">3ª Ley: Acción y Reacción</div>
+    <div class="def-t">Cuando un cuerpo ejerce una fuerza sobre otro (<strong>acción</strong>), el segundo ejerce una fuerza <strong>igual y de sentido contrario</strong> sobre el primero (<strong>reacción</strong>).</div>
+    <div class="def-t">📌 Al saltar de un bote, el bote se mueve hacia atrás.</div></div>
+    <div class="summary-t"><div class="summary-label-t">Resumen</div><p>1ª: Sin fuerza → no cambia el movimiento. 2ª: F = m·a. 3ª: Acción = Reacción (opuesta).</p></div>`},
+  {num:'02',title:'La Fuerza de la Gravedad',color:'var(--teal)',html:`
+    <div class="sec-t"><div class="sec-title-t">¿Qué es la gravedad?</div>
+    <div class="def-t">La <strong>fuerza de la gravedad</strong> es una fuerza de <strong>atracción</strong> que surge entre cuerpos con masa. La gran masa de la Tierra atrae los objetos hacia su centro.</div></div>
+    <div class="sec-t"><div class="sec-title-t">Factores que influyen</div>
+    <div class="elem-grid-t">
+      <div class="elem-chip-t" style="--chip-color:var(--accent-light)"><div class="chip-title-t">Factor 1: La masa</div><div class="chip-body-t">Cuanto mayor es la masa, mayor es la fuerza de atracción. (Directamente proporcional)</div></div>
+      <div class="elem-chip-t" style="--chip-color:var(--teal)"><div class="chip-title-t">Factor 2: La distancia</div><div class="chip-body-t">A más distancia, menos fuerza de atracción. (Inversamente proporcional)</div></div>
+    </div></div>
+    <div class="summary-t"><div class="summary-label-t">Resumen</div><p>La gravedad es una fuerza universal de atracción entre masas. En la superficie terrestre, g ≈ 9,81 m/s².</p></div>`},
+  {num:'03',title:'Ley Universal de la Gravitación',color:'var(--purple)',html:`
+    <div class="sec-t"><div class="sec-title-t">Enunciado</div>
+    <div class="def-t">Todos los cuerpos se atraen con una fuerza <strong>directamente proporcional al producto de sus masas</strong> e <strong>inversamente proporcional al cuadrado de la distancia</strong>.</div>
+    <div class="formula-t">F = G × (m₁ · m₂) / r²</div>
+    <ul class="clean-t"><li><strong>F</strong> = Fuerza gravitatoria (N)</li><li><strong>G</strong> = 6,674 × 10⁻¹¹ N·m²/kg²</li><li><strong>m₁, m₂</strong> = Masas (kg)</li><li><strong>r</strong> = Distancia entre centros (m)</li></ul></div>
+    <div class="summary-t"><div class="summary-label-t">Resumen</div><p>La ley de gravitación universal explica desde la caída de una manzana hasta el movimiento de los planetas.</p></div>`},
+  {num:'04',title:'Masa y Peso',color:'var(--gold)',html:`
+    <div class="sec-t"><div class="sec-title-t">Masa vs Peso</div>
+    <div class="two-t">
+      <div class="box-t"><h4>Masa</h4>Cantidad de materia. <strong>Invariable</strong> en cualquier planeta. Se mide en <strong>kg</strong>.</div>
+      <div class="box-t"><h4>Peso</h4>Fuerza de la gravedad sobre la masa. <strong>Varía según el planeta</strong>. Se mide en <strong>N</strong>.</div>
+    </div>
+    <div class="formula-t">P = m · g</div>
+    <ul class="clean-t"><li><strong>P</strong> = Peso (N)</li><li><strong>m</strong> = Masa (kg)</li><li><strong>g</strong> = Gravedad (m/s²)</li></ul></div>
+    <div class="sec-t"><div class="sec-title-t">Ejemplo: mismo objeto, distintos planetas (70 kg)</div>
+    <table class="table-t"><tr><th>Lugar</th><th>g (m/s²)</th><th>Peso (N)</th></tr>
+    <tr><td>Tierra</td><td>9,81</td><td>686,7 N</td></tr>
+    <tr><td>Luna</td><td>1,62</td><td>113,4 N</td></tr>
+    <tr><td>Marte</td><td>3,71</td><td>259,7 N</td></tr></table></div>
+    <div class="summary-t"><div class="summary-label-t">Resumen</div><p>Masa (kg): invariable. Peso (N): P = m·g, varía con g del planeta.</p></div>`},
+  {num:'05',title:'Ley de Hooke (Muelles)',color:'var(--correct)',html:`
+    <div class="sec-t"><div class="sec-title-t">¿Qué descubrió Hooke?</div>
+    <div class="def-t">Hooke observó que la <strong>fuerza aplicada a un muelle</strong> es directamente proporcional al <strong>alargamiento o compresión</strong>: a más fuerza, más estiramiento.</div>
+    <div class="formula-t">F = −k · Δx</div>
+    <ul class="clean-t"><li><strong>F</strong> = Fuerza elástica (N)</li><li><strong>k</strong> = Constante elástica (N/m)</li><li><strong>Δx</strong> = Alargamiento o compresión (m)</li></ul></div>
+    <div class="sec-t"><div class="sec-title-t">El signo negativo</div>
+    <div class="def-t">El signo negativo indica que la <strong>fuerza recuperadora</strong> se opone al desplazamiento. El muelle siempre tiende a volver a su posición de equilibrio.</div></div>
+    <div class="summary-t"><div class="summary-label-t">Resumen</div><p>F = k·Δx (en módulo). La constante k mide la rigidez: mayor k → muelle más rígido.</p></div>`},
+  {num:'06',title:'Resumen de Fórmulas',color:'var(--wrong)',html:`
+    <div class="sec-t"><div class="sec-title-t">Todas las fórmulas de la unidad</div>
+    <div class="formula-grid-t">
+      <div class="fcard-t" style="--fcard-color:var(--accent-light)"><div class="fcard-title-t">2ª Ley de Newton</div><div class="fcard-eq-t">F = m · a</div><div class="fcard-vars-t"><span>F = fuerza (N)</span><span>m = masa (kg)</span><span>a = aceleración (m/s²)</span></div></div>
+      <div class="fcard-t" style="--fcard-color:var(--purple)"><div class="fcard-title-t">Gravitación Universal</div><div class="fcard-eq-t">F = G × (m₁·m₂) / r²</div><div class="fcard-vars-t"><span>G = 6,674·10⁻¹¹ N·m²/kg²</span><span>r = distancia (m)</span></div></div>
+      <div class="fcard-t" style="--fcard-color:var(--gold)"><div class="fcard-title-t">Peso</div><div class="fcard-eq-t">P = m · g</div><div class="fcard-vars-t"><span>P = peso (N)</span><span>g = gravedad (m/s²)</span></div></div>
+      <div class="fcard-t" style="--fcard-color:var(--correct)"><div class="fcard-title-t">Ley de Hooke</div><div class="fcard-eq-t">F = −k · Δx</div><div class="fcard-vars-t"><span>k = cte. elástica (N/m)</span><span>Δx = alargamiento (m)</span></div></div>
+    </div></div>
+    <div class="sec-t"><div class="sec-title-t">Constantes importantes</div>
+    <table class="table-t"><tr><th>Constante</th><th>Valor</th><th>Descripción</th></tr>
+    <tr><td>G</td><td>6,674 × 10⁻¹¹ N·m²/kg²</td><td>Constante de gravitación universal</td></tr>
+    <tr><td>g (Tierra)</td><td>9,81 m/s²</td><td>Aceleración gravitatoria terrestre</td></tr>
+    <tr><td>g (Luna)</td><td>1,62 m/s²</td><td>Aceleración gravitatoria lunar</td></tr>
+    <tr><td>g (Marte)</td><td>3,71 m/s²</td><td>Aceleración gravitatoria marciana</td></tr></table></div>
+    <div class="summary-t"><div class="summary-label-t">Recuerda</div><p>Masa (kg) ≠ Peso (N). La constante G es universal. La constante k depende de cada muelle.</p></div>`},
+];
+
+function openTheory(){
+  const body=document.getElementById('theoryBody');body.innerHTML='';
+  THEORY_DATA.forEach((t,i)=>{
+    const card=document.createElement('div');
+    card.className='theory-card';card.style.cssText=`--tl-color:${t.color}`;
+    card.innerHTML=`<h4>${t.num}. ${t.title}</h4><p>Toca para ver el contenido completo</p>`;
+    card.onclick=()=>{
+      const existing=document.getElementById('tdetail_'+i);
+      if(existing){existing.classList.toggle('show');}
+      else{const det=document.createElement('div');det.className='theory-detail show';det.id='tdetail_'+i;det.innerHTML=t.html;card.after(det);}
+    };
+    body.appendChild(card);
+  });
+  document.getElementById('theoryModal').classList.add('show');
+}
+function closeTheory(){document.getElementById('theoryModal').classList.remove('show');}
+
+// ═══════════════════════════════════════
+// PARTICLES, TOAST, CONFETTI
+// ═══════════════════════════════════════
+function renderParticles(){
+  const container=document.getElementById('particles');
+  const colors=['#3b82f6','#0ea5e9','#60a5fa'];
+  for(let i=0;i<20;i++){
+    const el=document.createElement('div');el.className='particle';
+    const size=Math.random()*3+1;const op=(Math.random()*.25+.05).toFixed(2);
+    el.style.cssText=`left:${Math.random()*100}%;bottom:-10px;width:${size}px;height:${size}px;background:${colors[i%3]};--op:${op};opacity:${op};animation-duration:${Math.random()*18+12}s;animation-delay:${Math.random()*10}s;`;
+    container.appendChild(el);
+  }
+}
+
+function showToast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2800);
+}
+
+function floatPts(txt){
+  const s=document.createElement('div');s.className='floatpt';s.textContent=txt;
+  s.style.left=(window.innerWidth/2-30)+'px';s.style.top=(window.innerHeight/2)+'px';
+  document.body.appendChild(s);setTimeout(()=>s.remove(),1400);
+}
+
+function confetti(){
+  const cols=['#3b82f6','#f59e0b','#10b981','#60a5fa','#a78bfa','#ef4444'];
+  for(let i=0;i<70;i++){
+    const c=document.createElement('div');c.className='conf';
+    c.style.cssText=`left:${Math.random()*100}vw;top:-20px;background:${cols[~~(Math.random()*cols.length)]};width:${6+Math.random()*7}px;height:${6+Math.random()*7}px;--d:${1.5+Math.random()*2}s;animation-delay:${Math.random()*.8}s`;
+    document.body.appendChild(c);setTimeout(()=>c.remove(),4000);
+  }
+}
+
+// init
+if(S.playerName){
+  document.getElementById('nameScreen').style.display='none';
+  document.getElementById('mainWrap').style.display='block';
+  updateHeader();renderShop();renderMastery();renderAch();renderStats();renderParticles();
+}
+</script>
+</body>
+</html>
